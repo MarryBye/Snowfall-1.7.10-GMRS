@@ -29,6 +29,9 @@ public class SnowTickHandler {
                 info.setRaining(true);
                 info.setRainTime(12000);
             }
+            if (info.isThundering()) {
+                info.setThundering(false);
+            }
         }
 
         if (!Config.snowAccumulation) {
