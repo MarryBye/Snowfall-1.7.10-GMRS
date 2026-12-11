@@ -1,0 +1,33 @@
+package com.marrybye.snowfall;
+
+import net.minecraftforge.common.MinecraftForge;
+
+import com.marrybye.snowfall.common.block.ModBlocks;
+import com.marrybye.snowfall.common.handler.SnowTickHandler;
+import com.marrybye.snowfall.common.item.ModItems;
+import com.marrybye.snowfall.common.world.SnowWorldGenerator;
+
+import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLPostInitializationEvent;
+import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStartingEvent;
+import cpw.mods.fml.common.registry.GameRegistry;
+
+public class CommonProxy {
+
+    public void preInit(FMLPreInitializationEvent event) {
+        Config.synchronizeConfiguration(event.getSuggestedConfigurationFile());
+        ModBlocks.init();
+        ModItems.init();
+    }
+
+    public void init(FMLInitializationEvent event) {
+        GameRegistry.registerWorldGenerator(new SnowWorldGenerator(), 10);
+        MinecraftForge.EVENT_BUS.register(new SnowTickHandler());
+        Snowfall.LOG.info("Snowfall: snow systems registered.");
+    }
+
+    public void postInit(FMLPostInitializationEvent event) {}
+
+    public void serverStarting(FMLServerStartingEvent event) {}
+}

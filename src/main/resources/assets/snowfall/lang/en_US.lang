@@ -1,0 +1,66 @@
+tile.snowfall.powder_snow.name=Powder Snow
+item.snowfall.powder_snow_bucket.name=Powder Snow Bucket
+
+config.snowfall.title=Snowfall
+config.snowfall.category.general=General
+config.snowfall.category.snow=Snow
+config.snowfall.category.powder=Powder Snow
+config.snowfall.category.gui=Interface
+
+config.snowfall.enabled=Enable Snowfall
+config.snowfall.enabled.tooltip=Turns every feature of the mod on or off.
+config.snowfall.absoluteWinter=Absolute Winter
+config.snowfall.absoluteWinter.tooltip=Snow falls in every overworld biome. Biomes keep their identity.
+config.snowfall.forceWinterWeather=Keep Snow Weather
+config.snowfall.forceWinterWeather.tooltip=Keeps rain and snow active while Absolute Winter is enabled.
+config.snowfall.snowyLeaves=White Leaves
+config.snowfall.snowyLeaves.tooltip=Tints leaves white in snowy biomes and while snow falls on exposed leaves.
+config.snowfall.snowUnderPlants=Snow Under Plants
+config.snowfall.snowUnderPlants.tooltip=Draws a thin snow base under flowers, grass and fences.
+
+config.snowfall.snowAccumulation=Accumulate Snow
+config.snowfall.snowAccumulation.tooltip=Let snow layers build up while it snows.
+config.snowfall.snowAccumulationIntervalTicks=Accumulation Interval
+config.snowfall.snowAccumulationIntervalTicks.tooltip=Ticks between accumulation passes. 20 ticks is one second.
+config.snowfall.snowAccumulationAttempts=Attempts Per Chunk
+config.snowfall.snowAccumulationAttempts.tooltip=Random columns tried in each loaded chunk.
+config.snowfall.snowAccumulationRadius=Radius In Chunks
+config.snowfall.snowAccumulationRadius.tooltip=How many chunks around each player receive snow.
+config.snowfall.snowMaxLayers=Maximum Layers
+config.snowfall.snowMaxLayers.tooltip=Highest snow layer, from 1 to 8. Eight layers make a full block.
+config.snowfall.snowUnderTrees=Snow Under Trees
+config.snowfall.snowUnderTrees.tooltip=Covers the ground under tree canopies.
+config.snowfall.snowOnLeaves=Snow On Leaves
+config.snowfall.snowOnLeaves.tooltip=Lets snow rest on top of leaves.
+config.snowfall.snowMelting=Snow Melting
+config.snowfall.snowMelting.tooltip=Snow melts from bright light and in warm biomes.
+config.snowfall.snowWorldgenUnderTrees=Worldgen Under Trees
+config.snowfall.snowWorldgenUnderTrees.tooltip=Generates snow under trees in new chunks.
+config.snowfall.snowWorldgenTopLayers=Worldgen Top Snow
+config.snowfall.snowWorldgenTopLayers.tooltip=Generates a snow layer on new terrain during Absolute Winter.
+config.snowfall.freezeWater=Freeze Water
+config.snowfall.freezeWater.tooltip=Freezes exposed water during Absolute Winter.
+
+config.snowfall.powderSnowWorldgen=Powder Snow Worldgen
+config.snowfall.powderSnowWorldgen.tooltip=Generates powder snow patches in snowy biomes.
+config.snowfall.powderSnowFreezing=Freezing Damage
+config.snowfall.powderSnowFreezing.tooltip=Entities inside powder snow take freezing damage.
+config.snowfall.powderSnowDamageInterval=Freezing Interval
+config.snowfall.powderSnowDamageInterval.tooltip=Ticks between freezing damage hits.
+config.snowfall.powderSnowLeatherBoots=Leather Boots Protection
+config.snowfall.powderSnowLeatherBoots.tooltip=Leather boots prevent freezing damage.
+config.snowfall.powderSnowExtinguishFire=Extinguish Fire
+config.snowfall.powderSnowExtinguishFire.tooltip=Powder snow puts out burning entities.
+
+config.snowfall.guiSnowfall=Falling Snow In Screens
+config.snowfall.guiSnowfall.tooltip=Draws falling snow over open screens.
+config.snowfall.guiSnowAccumulation=Snow Accumulation In Screens
+config.snowfall.guiSnowAccumulation.tooltip=Snow pixels pile up while a screen stays open.
+config.snowfall.guiSnowCover=Snow Cap
+config.snowfall.guiSnowCover.tooltip=Draws a snow cap along the top edge of every screen.
+config.snowfall.guiSnowAllScreens=All Screens
+config.snowfall.guiSnowAllScreens.tooltip=Uses the snow overlay on every screen, not only container screens.
+config.snowfall.guiSnowIntensity=Snow Intensity
+config.snowfall.guiSnowIntensity.tooltip=Number of falling snow flakes.
+config.snowfall.guiSnowMaxHeight=Maximum Snow Height
+config.snowfall.guiSnowMaxHeight.tooltip=Highest snow bank in screen pixels.

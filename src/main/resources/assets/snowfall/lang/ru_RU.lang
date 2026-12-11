@@ -1,0 +1,66 @@
+tile.snowfall.powder_snow.name=Рыхлый снег
+item.snowfall.powder_snow_bucket.name=Ведро с рыхлым снегом
+
+config.snowfall.title=Снегопад
+config.snowfall.category.general=Общие
+config.snowfall.category.snow=Снег
+config.snowfall.category.powder=Рыхлый снег
+config.snowfall.category.gui=Интерфейс
+
+config.snowfall.enabled=Включить снегопад
+config.snowfall.enabled.tooltip=Полностью включает или выключает мод.
+config.snowfall.absoluteWinter=Абсолютная зима
+config.snowfall.absoluteWinter.tooltip=Снег идёт во всех биомах Верхнего мира. Биомы остаются прежними.
+config.snowfall.forceWinterWeather=Держать снежную погоду
+config.snowfall.forceWinterWeather.tooltip=Не даёт погоде смениться, пока включена абсолютная зима.
+config.snowfall.snowyLeaves=Белые листья
+config.snowfall.snowyLeaves.tooltip=Красит листья в белый цвет в снежных биомах и под падающим снегом.
+config.snowfall.snowUnderPlants=Снег под растениями
+config.snowfall.snowUnderPlants.tooltip=Рисует тонкий слой снега под цветами, травой и заборами.
+
+config.snowfall.snowAccumulation=Накопление снега
+config.snowfall.snowAccumulation.tooltip=Слои снега растут во время снегопада.
+config.snowfall.snowAccumulationIntervalTicks=Интервал накопления
+config.snowfall.snowAccumulationIntervalTicks.tooltip=Тики между попытками накопления. 20 тиков — секунда.
+config.snowfall.snowAccumulationAttempts=Попыток на чанк
+config.snowfall.snowAccumulationAttempts.tooltip=Сколько случайных колонок проверять в каждом чанке.
+config.snowfall.snowAccumulationRadius=Радиус в чанках
+config.snowfall.snowAccumulationRadius.tooltip=Сколько чанков вокруг игрока получают снег.
+config.snowfall.snowMaxLayers=Максимум слоёв
+config.snowfall.snowMaxLayers.tooltip=Наибольшая высота снега, от 1 до 8. Восемь слоёв — целый блок.
+config.snowfall.snowUnderTrees=Снег под деревьями
+config.snowfall.snowUnderTrees.tooltip=Укрывает землю под кронами деревьев.
+config.snowfall.snowOnLeaves=Снег на листьях
+config.snowfall.snowOnLeaves.tooltip=Позволяет снегу лежать на листьях.
+config.snowfall.snowMelting=Таяние снега
+config.snowfall.snowMelting.tooltip=Снег тает от яркого света и в тёплых биомах.
+config.snowfall.snowWorldgenUnderTrees=Снег под деревьями при генерации
+config.snowfall.snowWorldgenUnderTrees.tooltip=Добавляет снег под деревьями в новых чанках.
+config.snowfall.snowWorldgenTopLayers=Верхний снег при генерации
+config.snowfall.snowWorldgenTopLayers.tooltip=Кладёт слой снега на новую поверхность при абсолютной зиме.
+config.snowfall.freezeWater=Замораживать воду
+config.snowfall.freezeWater.tooltip=Превращает открытую воду в лёд при абсолютной зиме.
+
+config.snowfall.powderSnowWorldgen=Генерация рыхлого снега
+config.snowfall.powderSnowWorldgen.tooltip=Создаёт пятна рыхлого снега в снежных биомах.
+config.snowfall.powderSnowFreezing=Урон от холода
+config.snowfall.powderSnowFreezing.tooltip=Существа внутри рыхлого снега получают урон от замерзания.
+config.snowfall.powderSnowDamageInterval=Интервал замерзания
+config.snowfall.powderSnowDamageInterval.tooltip=Тики между ударами холода.
+config.snowfall.powderSnowLeatherBoots=Защита кожаных ботинок
+config.snowfall.powderSnowLeatherBoots.tooltip=Кожаные ботинки защищают от замерзания.
+config.snowfall.powderSnowExtinguishFire=Тушить огонь
+config.snowfall.powderSnowExtinguishFire.tooltip=Рыхлый снег тушит горящих существ.
+
+config.snowfall.guiSnowfall=Падающий снег в интерфейсе
+config.snowfall.guiSnowfall.tooltip=Рисует падающий снег поверх открытых экранов.
+config.snowfall.guiSnowAccumulation=Накопление снега в интерфейсе
+config.snowfall.guiSnowAccumulation.tooltip=Пиксели снега копятся, пока экран открыт.
+config.snowfall.guiSnowCover=Снежная шапка
+config.snowfall.guiSnowCover.tooltip=Рисует снежную полосу по верхнему краю каждого экрана.
+config.snowfall.guiSnowAllScreens=Все экраны
+config.snowfall.guiSnowAllScreens.tooltip=Показывает снег на всех экранах, а не только в инвентарях.
+config.snowfall.guiSnowIntensity=Интенсивность снега
+config.snowfall.guiSnowIntensity.tooltip=Количество падающих снежинок.
+config.snowfall.guiSnowMaxHeight=Максимальная высота снега
+config.snowfall.guiSnowMaxHeight.tooltip=Наибольшая высота снежного слоя в пикселях экрана.

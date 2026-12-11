@@ -1,0 +1,21 @@
+{
+	"modListVersion": 2,
+	"modList": [{
+		"modid": "${modId}",
+		"name": "${modName}",
+		"description": "Winter atmosphere for Minecraft 1.7.10: snow accumulates in layers, falls under trees and on leaves, stays under flowers and fences, leaves turn white in snowy biomes, every screen gets falling snow, and powder snow with a bucket generates in snowy biomes. Includes absolute winter and a full in-game config.",
+		"version": "${modVersion}",
+		"mcversion": "${minecraftVersion}",
+		"url": "https://github.com/MarryBye/Snowfall-1.7.10-GMRS",
+		"updateUrl": "",
+		"authorList": ["marrybye"],
+		"credits": "Snow layer behaviour inspired by Snow Real Magic, Snow Under Trees and Snowy Leaves. Powder snow mechanics and textures from Minecraft 26.4.",
+		"logoFile": "",
+		"screenshots": [],
+		"parent": "",
+		"requiredMods": ["gtnhlib", "hodgepodge", "angelica", "lwjgl3ify", "configui"],
+		"dependencies": [],
+		"dependants": [],
+		"useDependencyInformation": false
+	}]
+}
