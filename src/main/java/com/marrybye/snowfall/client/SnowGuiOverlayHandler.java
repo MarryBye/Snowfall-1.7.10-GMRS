@@ -18,6 +18,9 @@ public class SnowGuiOverlayHandler {
             return;
         }
         if (screen instanceof GuiContainer) {
+            if (!(screen instanceof IGuiContainerBounds)) {
+                return;
+            }
             IGuiContainerBounds bounds = (IGuiContainerBounds) screen;
             SnowGuiOverlay.render(
                 screen,
