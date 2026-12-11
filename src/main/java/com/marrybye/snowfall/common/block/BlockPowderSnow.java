@@ -81,7 +81,7 @@ public class BlockPowderSnow extends Block {
 
     @Override
     public boolean shouldSideBeRendered(IBlockAccess world, int x, int y, int z, int side) {
-        return world.getBlock(x, y, z) != this;
+        return world.getBlock(x, y, z) != this && super.shouldSideBeRendered(world, x, y, z, side);
     }
 
     @Override

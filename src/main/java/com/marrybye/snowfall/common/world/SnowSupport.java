@@ -171,7 +171,7 @@ public final class SnowSupport {
         if (top <= 0 || top > 255) {
             return;
         }
-        int floor = Math.max(1, top - 12);
+        int floor = Math.max(1, top - 40);
         for (int y = top; y >= floor; y--) {
             if (world.getBlock(x, y, z) != Blocks.snow_layer) {
                 continue;
@@ -253,13 +253,21 @@ public final class SnowSupport {
     }
 
     private static void freezeSurfaceWater(World world, int x, int z) {
-        int surface = world.getTopSolidOrLiquidBlock(x, z) - 1;
-        if (surface < 1) {
+        int top = world.getHeightValue(x, z);
+        if (top <= 0 || top > 255) {
             return;
         }
-        Block block = world.getBlock(x, surface, z);
-        if (block.getMaterial() == Material.water && world.getBlockMetadata(x, surface, z) == 0) {
-            world.setBlock(x, surface, z, Blocks.ice, 0, 2);
+        int floor = Math.max(1, top - 24);
+        for (int y = top; y >= floor; y--) {
+            Block block = world.getBlock(x, y, z);
+            if (block.getMaterial() != Material.water || world.getBlockMetadata(x, y, z) != 0) {
+                continue;
+            }
+            if (world.getBlock(x, y + 1, z)
+                .getMaterial() != Material.water) {
+                world.setBlock(x, y, z, Blocks.ice, 0, 2);
+                return;
+            }
         }
     }
 }
