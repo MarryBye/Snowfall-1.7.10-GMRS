@@ -2,6 +2,7 @@ package com.marrybye.snowfall.mixins;
 
 import java.util.Random;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockSnow;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
@@ -26,6 +27,11 @@ public class MixinBlockSnow {
     @Inject(method = "canPlaceBlockAt", at = @At("HEAD"), cancellable = true)
     private void snowfall$canPlaceBlockAt(World world, int x, int y, int z, CallbackInfoReturnable<Boolean> cir) {
         if (!Config.enabled) {
+            return;
+        }
+        Block below = world.getBlock(x, y - 1, z);
+        if (!Config.snowOnLeaves && below.getMaterial() == Material.leaves) {
+            cir.setReturnValue(false);
             return;
         }
         if (world.getBlock(x, y, z) != Blocks.snow_layer && world.getBlock(x, y, z)
