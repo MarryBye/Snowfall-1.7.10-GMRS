@@ -13,7 +13,6 @@
     "client.MixinBlockLeaves",
     "client.MixinEntityRenderer",
     "client.MixinGuiContainer",
-    "client.MixinGuiScreen",
     "client.MixinWorldChunkManager"
   ],
   "server": []
