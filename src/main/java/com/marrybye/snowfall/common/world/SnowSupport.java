@@ -3,6 +3,8 @@ package com.marrybye.snowfall.common.world;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockDoublePlant;
+import net.minecraft.block.BlockSlab;
+import net.minecraft.block.BlockStairs;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.AxisAlignedBB;
@@ -55,7 +57,10 @@ public final class SnowSupport {
         return world.isRaining() && world.provider.dimensionId == 0 && isSnowyBiome(world, x, z);
     }
 
-    /** Vanilla snow support plus leaves, slabs and stairs with a full top face. */
+    /**
+     * Vanilla snow support plus leaves and top slabs with a full flat top face. Shaped blocks such as stairs are not
+     * valid support: their collision box is a full cube, but their top face is not flat.
+     */
     public static boolean canSupportSnow(World world, int x, int y, int z) {
         Block block = world.getBlock(x, y, z);
         if (block == Blocks.ice || block == Blocks.packed_ice) {
@@ -67,8 +72,27 @@ public final class SnowSupport {
         if (block == Blocks.snow_layer) {
             return (world.getBlockMetadata(x, y, z) & 7) == 7;
         }
+        if (block instanceof BlockStairs) {
+            return false;
+        }
+        if (block instanceof BlockSlab) {
+            // A double slab is a full cube. A single slab is support only when it is the top half, whose flat face is
+            // exactly at y + 1. A bottom slab ends at y + 0.5 and cannot carry a layer at the block top.
+            if (block.isOpaqueCube()) {
+                return true;
+            }
+            return (world.getBlockMetadata(x, y, z) & 8) != 0;
+        }
+        if (!block.isOpaqueCube()) {
+            return false;
+        }
         AxisAlignedBB box = block.getCollisionBoundingBoxFromPool(world, x, y, z);
-        return box != null && box.maxY >= y + 0.999D && box.maxY <= y + 1.001D;
+        return box != null && box.minX <= x + 0.001D
+            && box.maxX >= x + 0.999D
+            && box.minZ <= z + 0.001D
+            && box.maxZ >= z + 0.999D
+            && box.maxY >= y + 0.999D
+            && box.maxY <= y + 1.001D;
     }
 
     public static boolean canPlaceSnowAt(World world, int x, int y, int z) {
@@ -124,6 +148,11 @@ public final class SnowSupport {
 
             if (block == Blocks.snow_layer) {
                 if (!canSupportSnow(world, x, y - 1, z)) {
+                    // Remove real layers left by older versions on stairs and other non-flat shapes. Keep the
+                    // snowlogged marker (meta 8), which belongs to a plant kept inside a snow layer.
+                    if ((world.getBlockMetadata(x, y, z) & 8) == 0) {
+                        world.setBlockToAir(x, y, z);
+                    }
                     continue;
                 }
                 boolean leaves = below.getMaterial() == Material.leaves || snowRestsOnLeaves(world, x, y, z);

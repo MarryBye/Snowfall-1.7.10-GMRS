@@ -19,7 +19,7 @@ import com.marrybye.snowfall.Config;
 import com.marrybye.snowfall.common.world.SnowSupport;
 
 /**
- * Extends vanilla snow support to leaves, slabs and stairs and melts multi-layer snow one layer at a time.
+ * Extends vanilla snow support to leaves and top slabs, and melts multi-layer snow one layer at a time.
  */
 @Mixin(BlockSnow.class)
 public class MixinBlockSnow {
