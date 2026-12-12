@@ -15,10 +15,10 @@ config.snowfall.forceWinterWeather=Force Snow Weather
 config.snowfall.forceWinterWeather.tooltip=Off by default. When on, rain and snow never stop during Absolute Winter.
 config.snowfall.snowyLeaves=White Leaves
 config.snowfall.snowyLeaves.tooltip=Tints leaves white in snowy biomes and while snow falls on exposed leaves.
-config.snowfall.snowUnderPlants=Snow Under Plants
-config.snowfall.snowUnderPlants.tooltip=Draws a thin snow base under flowers, grass and fences.
-config.snowfall.snowLogging=Snow With Plants And Fences
-config.snowfall.snowLogging.tooltip=Lets snow occupy the same block as flowers, grass and fences, like Snow Real Magic.
+config.snowfall.visualSnowCover=Snow Under Blocks
+config.snowfall.visualSnowCover.tooltip=Draws a snow base under chests and other blocks with tile entities when all four sides have snow.
+config.snowfall.snowLogging=Snowlogged Plants And Blocks
+config.snowfall.snowLogging.tooltip=Put snow into the same block as flowers, grass, fences, fence gates, doors and anvils. Right-click with a shovel to dig it out.
 
 config.snowfall.snowAccumulation=Accumulate Snow
 config.snowfall.snowAccumulation.tooltip=Let snow layers build up while it snows.

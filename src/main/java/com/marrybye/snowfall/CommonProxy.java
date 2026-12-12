@@ -7,6 +7,7 @@ import com.marrybye.snowfall.common.handler.SnowChunkHandler;
 import com.marrybye.snowfall.common.handler.SnowInteractionHandler;
 import com.marrybye.snowfall.common.handler.SnowTickHandler;
 import com.marrybye.snowfall.common.item.ModItems;
+import com.marrybye.snowfall.common.network.SnowfallNetwork;
 import com.marrybye.snowfall.common.world.SnowWorldGenerator;
 
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -20,6 +21,7 @@ public class CommonProxy {
 
     public void preInit(FMLPreInitializationEvent event) {
         Config.synchronizeConfiguration(event.getSuggestedConfigurationFile());
+        SnowfallNetwork.init();
         ModBlocks.init();
         ModItems.init();
     }

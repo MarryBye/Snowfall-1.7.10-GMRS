@@ -51,9 +51,9 @@ public final class Config {
     public static boolean snowWorldgenTopLayers = true;
     /** Freeze exposed water during absolute winter. */
     public static boolean freezeWater = true;
-    /** Render a thin snow base under flowers, grass and fences. */
-    public static boolean snowUnderPlants = true;
-    /** Replace flowers, grass and fences with snow-covered versions so snow can occupy their block. */
+    /** Render a decorative snow base under chests and other full blocks with tile entities. */
+    public static boolean visualSnowCover = true;
+    /** Put snow into the same block as plants, fences, doors and anvils. */
     public static boolean snowLogging = true;
 
     // Powder snow
@@ -152,16 +152,16 @@ public final class Config {
             "Generate a top snow layer in newly generated chunks during absolute winter.");
         freezeWater = configuration
             .getBoolean("freezeWater", SNOW, freezeWater, "Freeze exposed water during absolute winter.");
-        snowUnderPlants = configuration.getBoolean(
-            "snowUnderPlants",
+        visualSnowCover = configuration.getBoolean(
+            "visualSnowCover",
             SNOW,
-            snowUnderPlants,
-            "Render a thin snow base under flowers, grass and fences.");
+            visualSnowCover,
+            "Draw a snow base under chests and other full blocks with tile entities when all four sides have snow.");
         snowLogging = configuration.getBoolean(
             "snowLogging",
             SNOW,
             snowLogging,
-            "Let snow occupy the same block as flowers, grass and fences.");
+            "Let snow occupy the same block as flowers, grass, fences, doors and anvils.");
 
         powderSnowWorldgen = configuration.getBoolean(
             "powderSnowWorldgen",
@@ -244,9 +244,9 @@ public final class Config {
             .set(snowWorldgenTopLayers);
         configuration.get(SNOW, "freezeWater", true, "Freeze water in absolute winter.")
             .set(freezeWater);
-        configuration.get(SNOW, "snowUnderPlants", true, "Snow base under plants.")
-            .set(snowUnderPlants);
-        configuration.get(SNOW, "snowLogging", true, "Snow in the same block as plants and fences.")
+        configuration.get(SNOW, "visualSnowCover", true, "Snow base under chests and other blocks with tile entities.")
+            .set(visualSnowCover);
+        configuration.get(SNOW, "snowLogging", true, "Snow in the same block as plants, fences, doors and anvils.")
             .set(snowLogging);
 
         configuration.get(POWDER, "powderSnowWorldgen", true, "Powder snow worldgen.")

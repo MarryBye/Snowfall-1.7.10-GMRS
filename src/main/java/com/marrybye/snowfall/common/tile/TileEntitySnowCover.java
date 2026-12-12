@@ -1,75 +1,53 @@
 package com.marrybye.snowfall.common.tile;
 
 import net.minecraft.block.Block;
-import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
 
-import com.marrybye.snowfall.Config;
-
-/** Stores the plant or fence hidden inside a snow-covered block and the current snow depth. */
+/**
+ * Stores the snow depth of a snowlogged block. 1.7.10 holds one block per position, so the snow shares the block with
+ * the original plant, fence, door or anvil and the block itself stays untouched. A depth of zero means "no snow".
+ */
 public class TileEntitySnowCover extends TileEntity {
 
-    private static final String ORIGINAL = "original";
-    private static final String ORIGINAL_META = "originalMeta";
+    public static final int MAX_LAYERS = 8;
+
     private static final String LAYERS = "layers";
 
-    private Block original = Blocks.tallgrass;
-    private int originalMeta;
-    private int layers = 1;
-
-    public Block getOriginal() {
-        return original;
-    }
-
-    public int getOriginalMeta() {
-        return originalMeta;
-    }
-
-    public void setOriginal(Block original, int originalMeta) {
-        this.original = original;
-        this.originalMeta = originalMeta & 15;
-    }
+    private int layers;
 
     public int getLayers() {
         return layers;
     }
 
     public void setLayers(int layers) {
-        this.layers = Math.max(0, Math.min(Config.snowMaxLayers, layers));
+        this.layers = Math.max(0, Math.min(MAX_LAYERS, layers));
     }
 
     public void addLayer() {
         setLayers(layers + 1);
     }
 
-    public boolean removeLayer() {
-        if (layers > 0) {
-            layers--;
-        }
-        return layers > 0;
+    public int removeLayers(int count) {
+        int removed = Math.min(Math.max(0, count), layers);
+        setLayers(layers - removed);
+        return removed;
     }
 
     @Override
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
-        String name = Block.blockRegistry.getNameForObject(original);
-        tag.setString(ORIGINAL, name == null ? "" : name);
-        tag.setInteger(ORIGINAL_META, originalMeta);
         tag.setByte(LAYERS, (byte) layers);
     }
 
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
-        String name = tag.getString(ORIGINAL);
-        Block block = name.isEmpty() ? null : Block.getBlockFromName(name);
-        original = block == null ? Blocks.tallgrass : block;
-        originalMeta = tag.getInteger(ORIGINAL_META) & 15;
-        layers = Math.max(1, Math.min(Config.snowMaxLayers, tag.getByte(LAYERS)));
+        setLayers(tag.getByte(LAYERS));
     }
 
     @Override
@@ -85,5 +63,15 @@ public class TileEntitySnowCover extends TileEntity {
         if (worldObj != null) {
             worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
         }
+    }
+
+    /**
+     * Metadata changes (a door opening, an anvil taking damage) must keep the snow. Only a real block change removes
+     * the tile entity.
+     */
+    @Override
+    public boolean shouldRefresh(Block oldBlock, Block newBlock, int oldMeta, int newMeta, World world, int x, int y,
+        int z) {
+        return oldBlock != newBlock;
     }
 }

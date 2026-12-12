@@ -1,8 +1,6 @@
 package com.marrybye.snowfall.common.world;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockFence;
-import net.minecraft.block.BlockFenceGate;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -14,7 +12,6 @@ import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.Chunk;
 
 import com.marrybye.snowfall.Config;
-import com.marrybye.snowfall.common.block.ModBlocks;
 
 /**
  * Shared snow rules: biome/weather checks, support checks and the column accumulator used by both the tick handler
@@ -96,11 +93,24 @@ public final class SnowSupport {
         for (int y = top; y > 0; y--) {
             Block block = world.getBlock(x, y, z);
             Block below = world.getBlock(x, y - 1, z);
+            boolean open = block.getMaterial() == Material.air || block == Blocks.snow_layer;
 
-            if (Config.snowLogging && SnowLogging.canSnowlog(block) && canSupportSnow(world, x, y - 1, z)) {
-                if (SnowLogging.snowlog(world, x, y, z)) {
-                    return;
-                }
+            // A door half or an anvil is snowloggable even when the position above is not open.
+            if (Config.snowLogging && y > 1
+                && SnowLogging.isSnowloggable(block)
+                && canSupportSnow(world, x, y - 1, z)) {
+                SnowLogging.snowlog(world, x, y, z);
+                return;
+            }
+
+            // Snowlogging wins over a new layer above the block, otherwise fences, doors and anvils would never get
+            // snow inside their own block and a plant would never be found under an existing snow layer.
+            if (Config.snowLogging && open
+                && y > 1
+                && SnowLogging.isSnowloggable(below)
+                && canSupportSnow(world, x, y - 2, z)) {
+                SnowLogging.snowlog(world, x, y - 1, z);
+                return;
             }
 
             if (block == Blocks.snow_layer) {
@@ -153,6 +163,9 @@ public final class SnowSupport {
     }
 
     private static void placeSnow(World world, int x, int y, int z) {
+        if (Config.snowLogging && SnowLogging.isSnowloggable(world.getBlock(x, y - 1, z))) {
+            return;
+        }
         if (!canPlaceSnowAt(world, x, y, z)) {
             return;
         }
@@ -182,6 +195,15 @@ public final class SnowSupport {
         }
         int floor = Math.max(1, top - 40);
         for (int y = top; y >= floor; y--) {
+            int snowlogged = SnowLogging.getLayers(world, x, y, z);
+            if (snowlogged > 0) {
+                boolean warm = !isSnowyBiome(world, x, z);
+                boolean bright = world.getSavedLightValue(EnumSkyBlock.Block, x, y, z) > 11;
+                if (warm || bright) {
+                    SnowLogging.removeLayers(world, x, y, z, 1);
+                }
+                return;
+            }
             if (world.getBlock(x, y, z) != Blocks.snow_layer) {
                 continue;
             }
@@ -217,31 +239,6 @@ public final class SnowSupport {
         return false;
     }
 
-    public static boolean shouldShowSnowBase(World world, int x, int y, int z) {
-        if (!Config.enabled || !Config.snowUnderPlants) {
-            return false;
-        }
-        if (isAbsoluteWinter(world)) {
-            return true;
-        }
-        BiomeGenBase biome = world.getBiomeGenForCoords(x, z);
-        if (biome.getEnableSnow() || biome.getFloatTemperature(x, y, z) <= 0.15F) {
-            return true;
-        }
-        return world.isRaining() && world.canBlockSeeTheSky(x, y + 1, z);
-    }
-
-    public static boolean isPlantOrFence(Block block) {
-        if (block == ModBlocks.snowyPlant || block == ModBlocks.snowyFence) {
-            return false;
-        }
-        Material material = block.getMaterial();
-        if (material == Material.plants || material == Material.vine) {
-            return true;
-        }
-        return block instanceof BlockFence || block instanceof BlockFenceGate;
-    }
-
     public static boolean hasCanopy(World world, int x, int z) {
         int top = world.getHeightValue(x, z) + 1;
         if (top <= 0) {
@@ -269,25 +266,59 @@ public final class SnowSupport {
         if (!Config.enabled) {
             return;
         }
-        if (Config.snowLogging) {
-            int top = world.getHeightValue(x, z) + 1;
-            if (top > 0) {
-                int floor = Math.max(1, top - 2);
-                for (int y = top; y >= floor; y--) {
-                    Block block = world.getBlock(x, y, z);
-                    if (SnowLogging.canSnowlog(block) && canSupportSnow(world, x, y - 1, z)) {
-                        if (SnowLogging.snowlog(world, x, y, z)) {
-                            return;
-                        }
-                    }
-                }
-            }
+        if (Config.snowLogging && coverSnowloggable(world, x, z)) {
+            return;
         }
         if (Config.snowUnderTrees && hasCanopy(world, x, z)) {
             accumulateColumn(world, x, z);
         } else if (Config.snowWorldgenTopLayers) {
             placeTopSnow(world, x, z);
         }
+    }
+
+    /**
+     * Finds the first snowloggable block near the surface of a column and puts snow into it. Snow that sits above the
+     * block from earlier accumulation is folded into it by {@link SnowLogging#snowlog}.
+     */
+    private static boolean coverSnowloggable(World world, int x, int z) {
+        int top = world.getHeightValue(x, z) + 1;
+        if (top <= 0 || top > 255) {
+            return false;
+        }
+        int floor = Math.max(1, top - 8);
+        for (int y = top; y >= floor; y--) {
+            Block block = world.getBlock(x, y, z);
+            Block below = world.getBlock(x, y - 1, z);
+            boolean open = block.getMaterial() == Material.air || block == Blocks.snow_layer;
+            if (y > 1 && SnowLogging.isSnowloggable(block) && canSupportSnow(world, x, y - 1, z)) {
+                SnowLogging.snowlog(world, x, y, z);
+                return true;
+            }
+            if (open && y > 1 && SnowLogging.isSnowloggable(below) && canSupportSnow(world, x, y - 2, z)) {
+                SnowLogging.snowlog(world, x, y - 1, z);
+                return true;
+            }
+            if (block.getMaterial() != Material.air && block != Blocks.snow_layer
+                && !SnowLogging.isSnowloggable(block)) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** True when all four horizontal neighbours of a block carry snow. Used for the decorative snow under chests. */
+    public static boolean hasSnowAround(World world, int x, int y, int z) {
+        return isSnowAt(world, x - 1, y, z) && isSnowAt(world, x + 1, y, z)
+            && isSnowAt(world, x, y, z - 1)
+            && isSnowAt(world, x, y, z + 1);
+    }
+
+    private static boolean isSnowAt(World world, int x, int y, int z) {
+        Block block = world.getBlock(x, y, z);
+        if (block == Blocks.snow || block == Blocks.snow_layer) {
+            return true;
+        }
+        return SnowLogging.getLayers(world, x, y, z) > 0;
     }
 
     /** One-time sweep around players so an existing world becomes snowy when absolute winter is enabled. */

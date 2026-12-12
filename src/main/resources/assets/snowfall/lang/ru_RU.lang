@@ -15,10 +15,10 @@ config.snowfall.forceWinterWeather=Принудительная снежная �
 config.snowfall.forceWinterWeather.tooltip=По умолчанию выключено. Если включить, снег не прекращается при абсолютной зиме.
 config.snowfall.snowyLeaves=Белые листья
 config.snowfall.snowyLeaves.tooltip=Красит листья в белый цвет в снежных биомах и под падающим снегом.
-config.snowfall.snowUnderPlants=Снег под растениями
-config.snowfall.snowUnderPlants.tooltip=Рисует тонкий слой снега под цветами, травой и заборами.
-config.snowfall.snowLogging=Снег вместе с растениями и заборами
-config.snowfall.snowLogging.tooltip=Позволяет снегу занимать тот же блок, что цветы, трава и заборы, как в Snow Real Magic.
+config.snowfall.visualSnowCover=Снег под блоками
+config.snowfall.visualSnowCover.tooltip=Рисует снежную подложку под сундуками и другими блоками с тайл-энтити, если снег есть со всех четырёх сторон.
+config.snowfall.snowLogging=Снег вместе с растениями и блоками
+config.snowfall.snowLogging.tooltip=Помещает снег в тот же блок, что цветы, трава, заборы, калитки, двери и наковальни. Снег вскапывается правым щелчком лопатой.
 
 config.snowfall.snowAccumulation=Накопление снега
 config.snowfall.snowAccumulation.tooltip=Слои снега растут во время снегопада.
