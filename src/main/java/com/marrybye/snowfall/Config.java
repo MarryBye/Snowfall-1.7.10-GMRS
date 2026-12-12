@@ -41,6 +41,8 @@ public final class Config {
     public static int snowAccumulationRadius = 2;
     /** Maximum snow layer height, 1-8. 8 is a full snow block. */
     public static int snowMaxLayers = 4;
+    /** Maximum number of snow blocks stacked vertically above the ground. 1 = only one block high. */
+    public static int snowMaxHeight = 1;
     /** Place snow under tree canopies. */
     public static boolean snowUnderTrees = true;
     /** Place snow on top of leaves. */
@@ -53,6 +55,8 @@ public final class Config {
     public static boolean snowWorldgenTopLayers = true;
     /** Freeze exposed water during absolute winter. */
     public static boolean freezeWater = true;
+    /** How many water blocks below the surface freeze into ice. 1 = only the top block. */
+    public static int freezeWaterDepth = 1;
     /** Render a decorative snow base under chests and other full blocks with tile entities. */
     public static boolean visualSnowCover = true;
     /** Put snow into the same block as plants, fences, doors and anvils. */
@@ -144,6 +148,13 @@ public final class Config {
             1,
             8,
             "Maximum snow layer height, 1-8. 8 is a full snow block.");
+        snowMaxHeight = configuration.getInt(
+            "snowMaxHeight",
+            SNOW,
+            snowMaxHeight,
+            1,
+            16,
+            "Maximum number of snow blocks stacked above the ground. 1 = one block high.");
         snowUnderTrees = configuration
             .getBoolean("snowUnderTrees", SNOW, snowUnderTrees, "Place snow under tree canopies.");
         snowOnLeaves = configuration.getBoolean("snowOnLeaves", SNOW, snowOnLeaves, "Place snow on top of leaves.");
@@ -161,6 +172,13 @@ public final class Config {
             "Generate a top snow layer in newly generated chunks during absolute winter.");
         freezeWater = configuration
             .getBoolean("freezeWater", SNOW, freezeWater, "Freeze exposed water during absolute winter.");
+        freezeWaterDepth = configuration.getInt(
+            "freezeWaterDepth",
+            SNOW,
+            freezeWaterDepth,
+            1,
+            16,
+            "How many water blocks below the surface freeze into ice. 1 = only the top block.");
         visualSnowCover = configuration
             .getBoolean("visualSnowCover", SNOW, visualSnowCover, "Draw the automatic snow base in visual mode only.");
         snowLogging = configuration.getBoolean("snowLogging", SNOW, snowLogging, "Master switch for snowlogging.");
@@ -242,6 +260,8 @@ public final class Config {
             .set(snowAccumulationRadius);
         configuration.get(SNOW, "snowMaxLayers", 4, "Maximum snow layers.")
             .set(snowMaxLayers);
+        configuration.get(SNOW, "snowMaxHeight", 1, "Maximum snow blocks stacked above the ground.")
+            .set(snowMaxHeight);
         configuration.get(SNOW, "snowUnderTrees", true, "Snow under tree canopies.")
             .set(snowUnderTrees);
         configuration.get(SNOW, "snowOnLeaves", true, "Snow on leaves.")
@@ -254,6 +274,8 @@ public final class Config {
             .set(snowWorldgenTopLayers);
         configuration.get(SNOW, "freezeWater", true, "Freeze water in absolute winter.")
             .set(freezeWater);
+        configuration.get(SNOW, "freezeWaterDepth", 1, "How many surface water blocks freeze.")
+            .set(freezeWaterDepth);
         configuration.get(SNOW, "visualSnowCover", true, "Automatic snow base in visual mode.")
             .set(visualSnowCover);
         configuration.get(SNOW, "snowLogging", true, "Master switch for snowlogging.")

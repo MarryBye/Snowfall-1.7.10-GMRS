@@ -34,6 +34,8 @@ config.snowfall.snowAccumulationRadius=Radius In Chunks
 config.snowfall.snowAccumulationRadius.tooltip=How many chunks around each player receive snow.
 config.snowfall.snowMaxLayers=Maximum Layers
 config.snowfall.snowMaxLayers.tooltip=Highest snow layer, from 1 to 8. Eight layers make a full block.
+config.snowfall.snowMaxHeight=Snow Height
+config.snowfall.snowMaxHeight.tooltip=Maximum number of snow blocks stacked above the ground. 1 keeps one block high; with 8 layers per block, higher values stack another block on top.
 config.snowfall.snowUnderTrees=Snow Under Trees
 config.snowfall.snowUnderTrees.tooltip=Covers the ground under tree canopies.
 config.snowfall.snowOnLeaves=Snow On Leaves
@@ -46,6 +48,8 @@ config.snowfall.snowWorldgenTopLayers=Worldgen Top Snow
 config.snowfall.snowWorldgenTopLayers.tooltip=Generates a snow layer on new terrain during Absolute Winter.
 config.snowfall.freezeWater=Freeze Water
 config.snowfall.freezeWater.tooltip=Freezes exposed water during Absolute Winter.
+config.snowfall.freezeWaterDepth=Freeze Depth
+config.snowfall.freezeWaterDepth.tooltip=How many water blocks below the surface freeze into ice. 1 freezes only the top block.
 
 config.snowfall.powderSnowWorldgen=Powder Snow Worldgen
 config.snowfall.powderSnowWorldgen.tooltip=Generates powder snow patches in snowy biomes.

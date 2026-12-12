@@ -87,10 +87,11 @@ public final class SnowSupport {
         if (!Config.enabled) {
             return;
         }
-        int top = world.getHeightValue(x, z) + 1;
+        int top = snowTop(world, x, z);
         if (top <= 0 || top > 255) {
             return;
         }
+        int existingSnowBlocks = countSnowBlocks(world, x, z, top);
 
         boolean canopy = Config.snowUnderTrees && hasCanopy(world, x, z);
         boolean placedGround = false;
@@ -125,10 +126,9 @@ public final class SnowSupport {
                 if (!canSupportSnow(world, x, y - 1, z)) {
                     continue;
                 }
-                boolean leaves = below.getMaterial() == Material.leaves;
+                boolean leaves = below.getMaterial() == Material.leaves || snowRestsOnLeaves(world, x, y, z);
                 if (leaves) {
-                    if (Config.snowOnLeaves && leafPlacements < 2) {
-                        leafPlacements++;
+                    if (Config.snowOnLeaves) {
                         raiseSnow(world, x, y, z);
                     }
                 } else if (!canopy) {
@@ -146,16 +146,26 @@ public final class SnowSupport {
                 if (!canSupportSnow(world, x, y - 1, z)) {
                     continue;
                 }
+                boolean leafStack = (below == Blocks.snow_layer || below == Blocks.snow)
+                    && snowRestsOnLeaves(world, x, y - 1, z);
                 boolean leaves = below.getMaterial() == Material.leaves;
-                if (leaves) {
-                    if (Config.snowOnLeaves && leafPlacements < 2) {
+                if (leaves || leafStack) {
+                    if (Config.snowOnLeaves && leafPlacements < 2
+                        && canAddSnowBlock(world, x, y, z, existingSnowBlocks)) {
                         leafPlacements++;
                         placeSnow(world, x, y, z);
                     }
                 } else if (!canopy) {
+                    if (!canAddSnowBlock(world, x, y, z, existingSnowBlocks)) {
+                        break;
+                    }
                     placeSnow(world, x, y, z);
                     break;
                 } else if (!placedGround && below.getMaterial() != Material.wood) {
+                    if (!canAddSnowBlock(world, x, y, z, existingSnowBlocks)) {
+                        placedGround = true;
+                        break;
+                    }
                     placedGround = true;
                     placeSnow(world, x, y, z);
                     break;
@@ -183,6 +193,61 @@ public final class SnowSupport {
         if (Config.freezeWater && isAbsoluteWinter(world) && world.rand.nextInt(8) == 0) {
             freezeSurfaceWater(world, x, z);
         }
+    }
+
+    /**
+     * Returns the first Y above the contiguous snow stack of a column. The height map ignores snow layers because they
+     * are not opaque, so a multi-block snow pile has to be walked explicitly.
+     */
+    private static int snowTop(World world, int x, int z) {
+        int y = world.getHeightValue(x, z);
+        if (y <= 0 || y > 255) {
+            return 0;
+        }
+        while (y <= 255) {
+            Block block = world.getBlock(x, y, z);
+            if (block == Blocks.snow_layer || block == Blocks.snow) {
+                y++;
+                continue;
+            }
+            break;
+        }
+        return y > 255 ? 0 : y;
+    }
+
+    /** Number of snow positions in the contiguous stack below the given top air position. */
+    private static int countSnowBlocks(World world, int x, int z, int top) {
+        int count = 0;
+        for (int y = top - 1; y > 0; y--) {
+            Block block = world.getBlock(x, y, z);
+            if (block == Blocks.snow_layer || block == Blocks.snow) {
+                count++;
+                continue;
+            }
+            break;
+        }
+        return count;
+    }
+
+    /** True when the contiguous snow stack starting at the given snow position rests on leaves. */
+    private static boolean snowRestsOnLeaves(World world, int x, int snowY, int z) {
+        for (int y = snowY - 1; y > 0; y--) {
+            Block block = world.getBlock(x, y, z);
+            if (block == Blocks.snow_layer || block == Blocks.snow) {
+                continue;
+            }
+            return block.getMaterial() == Material.leaves;
+        }
+        return false;
+    }
+
+    /** A new snow block may only start on top of a full stack when the configured height is not reached yet. */
+    private static boolean canAddSnowBlock(World world, int x, int y, int z, int existingSnowBlocks) {
+        Block below = world.getBlock(x, y - 1, z);
+        if (below != Blocks.snow_layer && below != Blocks.snow) {
+            return true;
+        }
+        return existingSnowBlocks < Math.max(1, Config.snowMaxHeight);
     }
 
     private static void placeSnow(World world, int x, int y, int z) {
@@ -214,7 +279,7 @@ public final class SnowSupport {
         if (!Config.enabled || !Config.snowMelting) {
             return;
         }
-        int top = world.getHeightValue(x, z) + 1;
+        int top = snowTop(world, x, z);
         if (top <= 0 || top > 255) {
             return;
         }
@@ -367,10 +432,21 @@ public final class SnowSupport {
                 continue;
             }
             if (world.getBlock(x, y + 1, z)
-                .getMaterial() != Material.water) {
-                world.setBlock(x, y, z, Blocks.ice, 0, 2);
-                return;
+                .getMaterial() != Material.air) {
+                continue;
             }
+            for (int depth = 0; depth < Math.max(1, Config.freezeWaterDepth); depth++) {
+                int freezeY = y - depth;
+                if (freezeY <= 0) {
+                    return;
+                }
+                Block freezeBlock = world.getBlock(x, freezeY, z);
+                if (freezeBlock.getMaterial() != Material.water || world.getBlockMetadata(x, freezeY, z) != 0) {
+                    return;
+                }
+                world.setBlock(x, freezeY, z, Blocks.ice, 0, 2);
+            }
+            return;
         }
     }
 }

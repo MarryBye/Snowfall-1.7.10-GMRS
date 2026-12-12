@@ -46,7 +46,7 @@ public class SnowWorldGenerator implements IWorldGenerator {
                 int worldZ = baseZ + z;
                 boolean snowy = SnowSupport.isSnowyBiome(world, worldX, worldZ);
 
-                if (winter) {
+                if (winter && Config.freezeWater) {
                     freezeColumn(world, worldX, worldZ);
                 }
 
@@ -73,7 +73,7 @@ public class SnowWorldGenerator implements IWorldGenerator {
         if (height <= 0 || height > 255) {
             return;
         }
-        for (int depth = 0; depth < 4; depth++) {
+        for (int depth = 0; depth < Math.max(1, Config.freezeWaterDepth); depth++) {
             int y = height - 1 - depth;
             if (y <= 0) {
                 return;

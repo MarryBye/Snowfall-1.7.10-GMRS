@@ -34,6 +34,8 @@ config.snowfall.snowAccumulationRadius=Радиус в чанках
 config.snowfall.snowAccumulationRadius.tooltip=Сколько чанков вокруг игрока получают снег.
 config.snowfall.snowMaxLayers=Максимум слоёв
 config.snowfall.snowMaxLayers.tooltip=Наибольшая высота снега, от 1 до 8. Восемь слоёв — целый блок.
+config.snowfall.snowMaxHeight=Высота снега
+config.snowfall.snowMaxHeight.tooltip=Сколько блоков снега может стоять друг на друге. 1 — только один блок; при 8 слоях на блок следующие значения добавляют ещё блок сверху.
 config.snowfall.snowUnderTrees=Снег под деревьями
 config.snowfall.snowUnderTrees.tooltip=Укрывает землю под кронами деревьев.
 config.snowfall.snowOnLeaves=Снег на листьях
@@ -46,6 +48,8 @@ config.snowfall.snowWorldgenTopLayers=Верхний снег при генер�
 config.snowfall.snowWorldgenTopLayers.tooltip=Кладёт слой снега на новую поверхность при абсолютной зиме.
 config.snowfall.freezeWater=Замораживать воду
 config.snowfall.freezeWater.tooltip=Превращает открытую воду в лёд при абсолютной зиме.
+config.snowfall.freezeWaterDepth=Глубина заморозки
+config.snowfall.freezeWaterDepth.tooltip=Сколько блоков воды от поверхности превращается в лёд. 1 — только верхний блок.
 
 config.snowfall.powderSnowWorldgen=Генерация рыхлого снега
 config.snowfall.powderSnowWorldgen.tooltip=Создаёт пятна рыхлого снега в снежных биомах.

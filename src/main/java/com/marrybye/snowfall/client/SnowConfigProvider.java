@@ -124,6 +124,15 @@ public class SnowConfigProvider implements ConfigScreenProvider {
             4,
             1,
             8);
+        builder.integer(
+            snow,
+            "config.snowfall.snowMaxHeight",
+            "config.snowfall.snowMaxHeight.tooltip",
+            () -> Config.snowMaxHeight,
+            value -> Config.snowMaxHeight = value,
+            1,
+            1,
+            16);
         builder.bool(
             snow,
             "config.snowfall.snowUnderTrees",
@@ -166,6 +175,15 @@ public class SnowConfigProvider implements ConfigScreenProvider {
             () -> Config.freezeWater,
             value -> Config.freezeWater = value,
             true);
+        builder.integer(
+            snow,
+            "config.snowfall.freezeWaterDepth",
+            "config.snowfall.freezeWaterDepth.tooltip",
+            () -> Config.freezeWaterDepth,
+            value -> Config.freezeWaterDepth = value,
+            1,
+            1,
+            16);
 
         ConfigCategory powder = builder.category("powder", "config.snowfall.category.powder", UiIcons.BUCKET_WATER);
         builder.bool(
