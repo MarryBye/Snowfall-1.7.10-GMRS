@@ -17,6 +17,8 @@ config.snowfall.snowyLeaves=Белые листья
 config.snowfall.snowyLeaves.tooltip=Красит листья в белый цвет в снежных биомах и под падающим снегом.
 config.snowfall.snowUnderPlants=Снег под растениями
 config.snowfall.snowUnderPlants.tooltip=Рисует тонкий слой снега под цветами, травой и заборами.
+config.snowfall.snowLogging=Снег вместе с растениями и заборами
+config.snowfall.snowLogging.tooltip=Позволяет снегу занимать тот же блок, что цветы, трава и заборы, как в Snow Real Magic.
 
 config.snowfall.snowAccumulation=Накопление снега
 config.snowfall.snowAccumulation.tooltip=Слои снега растут во время снегопада.

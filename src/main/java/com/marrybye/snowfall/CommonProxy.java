@@ -4,6 +4,7 @@ import net.minecraftforge.common.MinecraftForge;
 
 import com.marrybye.snowfall.common.block.ModBlocks;
 import com.marrybye.snowfall.common.handler.SnowChunkHandler;
+import com.marrybye.snowfall.common.handler.SnowInteractionHandler;
 import com.marrybye.snowfall.common.handler.SnowTickHandler;
 import com.marrybye.snowfall.common.item.ModItems;
 import com.marrybye.snowfall.common.world.SnowWorldGenerator;
@@ -29,6 +30,7 @@ public class CommonProxy {
             .bus()
             .register(new SnowTickHandler());
         MinecraftForge.EVENT_BUS.register(new SnowChunkHandler());
+        MinecraftForge.EVENT_BUS.register(new SnowInteractionHandler());
         Snowfall.LOG.info("Snowfall: snow systems registered.");
     }
 

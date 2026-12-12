@@ -14,6 +14,7 @@ import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.Chunk;
 
 import com.marrybye.snowfall.Config;
+import com.marrybye.snowfall.common.block.ModBlocks;
 
 /**
  * Shared snow rules: biome/weather checks, support checks and the column accumulator used by both the tick handler
@@ -96,6 +97,12 @@ public final class SnowSupport {
             Block block = world.getBlock(x, y, z);
             Block below = world.getBlock(x, y - 1, z);
 
+            if (Config.snowLogging && SnowLogging.canSnowlog(block) && canSupportSnow(world, x, y - 1, z)) {
+                if (SnowLogging.snowlog(world, x, y, z)) {
+                    return;
+                }
+            }
+
             if (block == Blocks.snow_layer) {
                 if (!canSupportSnow(world, x, y - 1, z)) {
                     continue;
@@ -110,7 +117,7 @@ public final class SnowSupport {
                 } else if (!hasCanopy) {
                     raiseSnow(world, x, y, z);
                     break;
-                } else if (Config.snowUnderTrees && !placedGround) {
+                } else if (Config.snowUnderTrees && !placedGround && below.getMaterial() != Material.wood) {
                     placedGround = true;
                     raiseSnow(world, x, y, z);
                     break;
@@ -132,7 +139,7 @@ public final class SnowSupport {
                 } else if (!hasCanopy) {
                     placeSnow(world, x, y, z);
                     break;
-                } else if (Config.snowUnderTrees && !placedGround) {
+                } else if (Config.snowUnderTrees && !placedGround && below.getMaterial() != Material.wood) {
                     placedGround = true;
                     placeSnow(world, x, y, z);
                     break;
@@ -225,6 +232,9 @@ public final class SnowSupport {
     }
 
     public static boolean isPlantOrFence(Block block) {
+        if (block == ModBlocks.snowyPlant || block == ModBlocks.snowyFence) {
+            return false;
+        }
         Material material = block.getMaterial();
         if (material == Material.plants || material == Material.vine) {
             return true;
@@ -258,6 +268,20 @@ public final class SnowSupport {
     public static void coverColumn(World world, int x, int z) {
         if (!Config.enabled) {
             return;
+        }
+        if (Config.snowLogging) {
+            int top = world.getHeightValue(x, z);
+            if (top > 0) {
+                int floor = Math.max(1, top - 2);
+                for (int y = top; y >= floor; y--) {
+                    Block block = world.getBlock(x, y, z);
+                    if (SnowLogging.canSnowlog(block) && canSupportSnow(world, x, y - 1, z)) {
+                        if (SnowLogging.snowlog(world, x, y, z)) {
+                            return;
+                        }
+                    }
+                }
+            }
         }
         if (Config.snowUnderTrees && hasCanopy(world, x, z)) {
             accumulateColumn(world, x, z);

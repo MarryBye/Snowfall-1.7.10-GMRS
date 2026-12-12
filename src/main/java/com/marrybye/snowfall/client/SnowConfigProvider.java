@@ -57,6 +57,13 @@ public class SnowConfigProvider implements ConfigScreenProvider {
             () -> Config.snowUnderPlants,
             value -> Config.snowUnderPlants = value,
             true);
+        builder.bool(
+            general,
+            "config.snowfall.snowLogging",
+            "config.snowfall.snowLogging.tooltip",
+            () -> Config.snowLogging,
+            value -> Config.snowLogging = value,
+            true);
 
         ConfigCategory snow = builder.category("snow", "config.snowfall.category.snow", UiIcons.LEAVES);
         builder.bool(

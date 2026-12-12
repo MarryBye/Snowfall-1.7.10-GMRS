@@ -17,6 +17,8 @@ config.snowfall.snowyLeaves=White Leaves
 config.snowfall.snowyLeaves.tooltip=Tints leaves white in snowy biomes and while snow falls on exposed leaves.
 config.snowfall.snowUnderPlants=Snow Under Plants
 config.snowfall.snowUnderPlants.tooltip=Draws a thin snow base under flowers, grass and fences.
+config.snowfall.snowLogging=Snow With Plants And Fences
+config.snowfall.snowLogging.tooltip=Lets snow occupy the same block as flowers, grass and fences, like Snow Real Magic.
 
 config.snowfall.snowAccumulation=Accumulate Snow
 config.snowfall.snowAccumulation.tooltip=Let snow layers build up while it snows.

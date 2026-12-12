@@ -53,6 +53,8 @@ public final class Config {
     public static boolean freezeWater = true;
     /** Render a thin snow base under flowers, grass and fences. */
     public static boolean snowUnderPlants = true;
+    /** Replace flowers, grass and fences with snow-covered versions so snow can occupy their block. */
+    public static boolean snowLogging = true;
 
     // Powder snow
     /** Generate powder snow patches in snowy biomes. */
@@ -155,6 +157,11 @@ public final class Config {
             SNOW,
             snowUnderPlants,
             "Render a thin snow base under flowers, grass and fences.");
+        snowLogging = configuration.getBoolean(
+            "snowLogging",
+            SNOW,
+            snowLogging,
+            "Let snow occupy the same block as flowers, grass and fences.");
 
         powderSnowWorldgen = configuration.getBoolean(
             "powderSnowWorldgen",
@@ -239,6 +246,8 @@ public final class Config {
             .set(freezeWater);
         configuration.get(SNOW, "snowUnderPlants", true, "Snow base under plants.")
             .set(snowUnderPlants);
+        configuration.get(SNOW, "snowLogging", true, "Snow in the same block as plants and fences.")
+            .set(snowLogging);
 
         configuration.get(POWDER, "powderSnowWorldgen", true, "Powder snow worldgen.")
             .set(powderSnowWorldgen);
