@@ -7,6 +7,7 @@ import net.minecraft.block.BlockCrops;
 import net.minecraft.block.BlockDoublePlant;
 import net.minecraft.block.BlockFence;
 import net.minecraft.block.BlockStem;
+import net.minecraft.block.material.Material;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
@@ -31,7 +32,11 @@ public final class SnowLogging {
             || block instanceof BlockDoublePlant) {
             return false;
         }
-        return block instanceof BlockBush;
+        if (block instanceof BlockBush) {
+            return true;
+        }
+        Material material = block.getMaterial();
+        return material == Material.plants || material == Material.vine;
     }
 
     public static boolean snowlog(World world, int x, int y, int z) {

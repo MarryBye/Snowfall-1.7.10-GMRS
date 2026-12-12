@@ -84,7 +84,7 @@ public final class SnowSupport {
         if (!Config.enabled) {
             return;
         }
-        int top = world.getHeightValue(x, z);
+        int top = world.getHeightValue(x, z) + 1;
         if (top <= 0 || top > 255) {
             return;
         }
@@ -176,7 +176,7 @@ public final class SnowSupport {
         if (!Config.enabled || !Config.snowMelting) {
             return;
         }
-        int top = world.getHeightValue(x, z);
+        int top = world.getHeightValue(x, z) + 1;
         if (top <= 0 || top > 255) {
             return;
         }
@@ -243,7 +243,7 @@ public final class SnowSupport {
     }
 
     public static boolean hasCanopy(World world, int x, int z) {
-        int top = world.getHeightValue(x, z);
+        int top = world.getHeightValue(x, z) + 1;
         if (top <= 0) {
             return false;
         }
@@ -258,7 +258,7 @@ public final class SnowSupport {
     }
 
     public static void placeTopSnow(World world, int x, int z) {
-        int top = world.getHeightValue(x, z);
+        int top = world.getHeightValue(x, z) + 1;
         if (top > 0 && top < 256) {
             placeSnow(world, x, top, z);
         }
@@ -270,7 +270,7 @@ public final class SnowSupport {
             return;
         }
         if (Config.snowLogging) {
-            int top = world.getHeightValue(x, z);
+            int top = world.getHeightValue(x, z) + 1;
             if (top > 0) {
                 int floor = Math.max(1, top - 2);
                 for (int y = top; y >= floor; y--) {
@@ -321,7 +321,7 @@ public final class SnowSupport {
     }
 
     private static void freezeSurfaceWater(World world, int x, int z) {
-        int top = world.getHeightValue(x, z);
+        int top = world.getHeightValue(x, z) + 1;
         if (top <= 0 || top > 255) {
             return;
         }

@@ -42,7 +42,7 @@ public class SnowConfigProvider implements ConfigScreenProvider {
             "config.snowfall.forceWinterWeather.tooltip",
             () -> Config.forceWinterWeather,
             value -> Config.forceWinterWeather = value,
-            true);
+            false);
         builder.bool(
             general,
             "config.snowfall.snowyLeaves",

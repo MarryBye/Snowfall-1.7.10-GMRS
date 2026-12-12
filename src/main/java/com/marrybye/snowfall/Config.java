@@ -23,8 +23,8 @@ public final class Config {
     // General
     /** Snow and snowfall everywhere, regardless of biome, while the biome itself stays unchanged. */
     public static boolean absoluteWinter = false;
-    /** Keep rain/snow weather active while absolute winter is enabled. */
-    public static boolean forceWinterWeather = true;
+    /** Keep rain/snow weather active while absolute winter is enabled. Off by default: weather cycles normally. */
+    public static boolean forceWinterWeather = false;
     /** Tint leaves white in snowy biomes and while it snows on exposed leaves. */
     public static boolean snowyLeaves = true;
 
@@ -98,7 +98,7 @@ public final class Config {
             "forceWinterWeather",
             GENERAL,
             forceWinterWeather,
-            "Keep rain/snow weather active while absolute winter is enabled.");
+            "Keep rain/snow weather active while absolute winter is enabled. Off: weather cycles normally.");
         snowyLeaves = configuration.getBoolean(
             "snowyLeaves",
             GENERAL,
@@ -217,7 +217,7 @@ public final class Config {
             .set(enabled);
         configuration.get(GENERAL, "absoluteWinter", false, "Snow in every overworld biome.")
             .set(absoluteWinter);
-        configuration.get(GENERAL, "forceWinterWeather", true, "Keep snow weather active in absolute winter.")
+        configuration.get(GENERAL, "forceWinterWeather", false, "Keep snow weather active in absolute winter.")
             .set(forceWinterWeather);
         configuration.get(GENERAL, "snowyLeaves", true, "White leaves in snowy biomes.")
             .set(snowyLeaves);
