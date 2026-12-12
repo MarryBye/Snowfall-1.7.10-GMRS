@@ -40,7 +40,12 @@ public final class SnowRenderUtil {
 
     /** Overlay path: uses a private renderer. */
     public static void render(IBlockAccess world, int x, int y, int z, int layers) {
-        render(OVERLAY_RENDERERS.get(), world, x, y, z, layers);
+        render(OVERLAY_RENDERERS.get(), world, x, y, z, layers, 0.0D);
+    }
+
+    /** Overlay path with a vertical base offset, used for the snow cap on chests and anvils. */
+    public static void render(IBlockAccess world, int x, int y, int z, int layers, double baseOffset) {
+        render(OVERLAY_RENDERERS.get(), world, x, y, z, layers, baseOffset);
     }
 
     /**
@@ -48,6 +53,11 @@ public final class SnowRenderUtil {
      * Celeritas smooth lighting that the terrain receives. A drawing batch must already be started.
      */
     public static void render(RenderBlocks renderer, IBlockAccess world, int x, int y, int z, int layers) {
+        render(renderer, world, x, y, z, layers, 0.0D);
+    }
+
+    public static void render(RenderBlocks renderer, IBlockAccess world, int x, int y, int z, int layers,
+        double baseOffset) {
         int clamped = Math.max(1, Math.min(8, layers));
         FakeSnowAccess access = ACCESSES.get();
         access.setTarget(world, x, y, z, clamped - 1, FAKE);
@@ -55,7 +65,15 @@ public final class SnowRenderUtil {
         IBlockAccess previousAccess = renderer.blockAccess;
         renderer.blockAccess = access;
         double height = Math.min(1.0D, clamped * LAYER_HEIGHT);
-        renderer.overrideBlockBounds(INSET, 0.0D, INSET, 1.0D - INSET, height, 1.0D - INSET);
+        if (baseOffset > 0.0D) {
+            // A snow cap on a chest or anvil is always one thin layer, regardless of the stored layer count.
+            height = Math.min(height, LAYER_HEIGHT);
+        }
+        if (height <= 0.0D) {
+            renderer.blockAccess = previousAccess;
+            return;
+        }
+        renderer.overrideBlockBounds(INSET, baseOffset, INSET, 1.0D - INSET, baseOffset + height, 1.0D - INSET);
         renderer.renderStandardBlock(FAKE, x, y, z);
         renderer.unlockBlockBounds();
         renderer.blockAccess = previousAccess;

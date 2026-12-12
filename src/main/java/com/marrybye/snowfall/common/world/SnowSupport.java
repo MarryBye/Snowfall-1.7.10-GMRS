@@ -1,6 +1,8 @@
 package com.marrybye.snowfall.common.world;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockDoor;
+import net.minecraft.block.BlockDoublePlant;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -20,6 +22,12 @@ import com.marrybye.snowfall.Config;
 public final class SnowSupport {
 
     public static final int LEAF_TINT = 0xEAF4FF;
+    public static final int PLANT_TINT = 0xEAF4FF;
+    public static final int FLOWER_TINT = 0xE0EEF7;
+
+    private static final int COLUMN_BLOCKED = 0;
+    private static final int COLUMN_OPEN = 1;
+    private static final int COLUMN_SNOW = 2;
 
     private SnowSupport() {}
 
@@ -38,13 +46,16 @@ public final class SnowSupport {
         return biome.getEnableSnow() || biome.getFloatTemperature(x, 64, z) <= 0.15F;
     }
 
-    /** True when snow should fall at this column right now. */
+    /**
+     * True when snow should fall at this column right now. Absolute winter counts as snowfall even while the weather
+     * is clear so that accumulation, leaf tint and plant tint stay consistent with the winter state.
+     */
     public static boolean isSnowingAt(World world, int x, int z) {
         if (!Config.enabled) {
             return false;
         }
         if (isAbsoluteWinter(world)) {
-            return Config.forceWinterWeather || world.isRaining();
+            return true;
         }
         return world.isRaining() && world.provider.dimensionId == 0 && isSnowyBiome(world, x, z);
     }
@@ -86,7 +97,7 @@ public final class SnowSupport {
             return;
         }
 
-        boolean hasCanopy = false;
+        boolean canopy = Config.snowUnderTrees && hasCanopy(world, x, z);
         boolean placedGround = false;
         int leafPlacements = 0;
 
@@ -121,15 +132,14 @@ public final class SnowSupport {
                 }
                 boolean leaves = below.getMaterial() == Material.leaves;
                 if (leaves) {
-                    hasCanopy = true;
                     if (Config.snowOnLeaves && leafPlacements < 2) {
                         leafPlacements++;
                         raiseSnow(world, x, y, z);
                     }
-                } else if (!hasCanopy) {
+                } else if (!canopy) {
                     raiseSnow(world, x, y, z);
                     break;
-                } else if (Config.snowUnderTrees && !placedGround && below.getMaterial() != Material.wood) {
+                } else if (!placedGround && below.getMaterial() != Material.wood) {
                     placedGround = true;
                     raiseSnow(world, x, y, z);
                     break;
@@ -143,15 +153,14 @@ public final class SnowSupport {
                 }
                 boolean leaves = below.getMaterial() == Material.leaves;
                 if (leaves) {
-                    hasCanopy = true;
                     if (Config.snowOnLeaves && leafPlacements < 2) {
                         leafPlacements++;
                         placeSnow(world, x, y, z);
                     }
-                } else if (!hasCanopy) {
+                } else if (!canopy) {
                     placeSnow(world, x, y, z);
                     break;
-                } else if (Config.snowUnderTrees && !placedGround && below.getMaterial() != Material.wood) {
+                } else if (!placedGround && below.getMaterial() != Material.wood) {
                     placedGround = true;
                     placeSnow(world, x, y, z);
                     break;
@@ -226,44 +235,85 @@ public final class SnowSupport {
         }
     }
 
-    public static boolean shouldTintLeaves(IBlockAccess world, int x, int y, int z) {
+    /** True when a leaf block is covered by snow or snow is falling on an exposed canopy. */
+    public static boolean shouldTintLeaves(IBlockAccess access, World weatherWorld, int x, int y, int z) {
         if (!Config.enabled || !Config.snowyLeaves) {
             return false;
         }
-        if (world instanceof World && isAbsoluteWinter((World) world)) {
+        int state = columnSnowState(access, x, y, z);
+        if (state == COLUMN_SNOW) {
             return true;
         }
-        BiomeGenBase biome = world.getBiomeGenForCoords(x, z);
-        if (biome.getEnableSnow() || biome.getFloatTemperature(x, y, z) <= 0.15F) {
-            return true;
-        }
-        if (world instanceof World) {
-            World realWorld = (World) world;
-            return realWorld.isRaining() && realWorld.canBlockSeeTheSky(x, y + 1, z);
-        }
-        return false;
+        return state == COLUMN_OPEN && weatherWorld != null && isSnowingAt(weatherWorld, x, z);
     }
 
-    public static boolean hasCanopy(World world, int x, int z) {
-        int top = world.getHeightValue(x, z) + 1;
-        if (top <= 0) {
+    /** True when a plant carries a snowlog layer or is exposed to snowfall. */
+    public static boolean shouldTintPlants(IBlockAccess access, World weatherWorld, int x, int y, int z) {
+        if (!Config.enabled || !Config.snowyPlants) {
             return false;
         }
-        int floor = Math.max(1, top - 40);
-        for (int y = top; y >= floor; y--) {
-            if (world.getBlock(x, y, z)
-                .getMaterial() == Material.leaves) {
-                return true;
+        if (SnowLogging.getLayers(access, x, y, z) > 0) {
+            return true;
+        }
+        Block block = access.getBlock(x, y, z);
+        int meta = access.getBlockMetadata(x, y, z);
+        if ((block instanceof BlockDoor || block instanceof BlockDoublePlant) && (meta & 8) != 0
+            && SnowLogging.getLayers(access, x, y - 1, z) > 0) {
+            return true;
+        }
+        int state = columnSnowState(access, x, y, z);
+        if (state == COLUMN_SNOW) {
+            return true;
+        }
+        return state == COLUMN_OPEN && weatherWorld != null && isSnowingAt(weatherWorld, x, z);
+    }
+
+    /**
+     * Looks upward through air, leaves and plants. Snow directly above means a snowy canopy; a hard block stops the
+     * search so indoor foliage stays green.
+     */
+    private static int columnSnowState(IBlockAccess access, int x, int y, int z) {
+        int max = Math.min(access.getHeight(), y + 40);
+        for (int yy = y + 1; yy < max; yy++) {
+            Block block = access.getBlock(x, yy, z);
+            if (block == Blocks.snow || block == Blocks.snow_layer) {
+                return COLUMN_SNOW;
+            }
+            Material material = block.getMaterial();
+            if (material == Material.air || material == Material.leaves
+                || material == Material.plants
+                || material == Material.vine) {
+                continue;
+            }
+            return COLUMN_BLOCKED;
+        }
+        return COLUMN_OPEN;
+    }
+
+    /** True when any of the nine columns around this position carries a tree canopy above its ground. */
+    public static boolean hasCanopy(World world, int x, int z) {
+        int surface = world.getTopSolidOrLiquidBlock(x, z);
+        if (surface <= 0) {
+            return false;
+        }
+        int floor = Math.max(1, surface - 2);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int columnX = x + dx;
+                int columnZ = z + dz;
+                int top = world.getHeightValue(columnX, columnZ) + 1;
+                if (top <= 0 || top > 255) {
+                    continue;
+                }
+                for (int y = top; y >= floor; y--) {
+                    if (world.getBlock(columnX, y, columnZ)
+                        .getMaterial() == Material.leaves) {
+                        return true;
+                    }
+                }
             }
         }
         return false;
-    }
-
-    public static void placeTopSnow(World world, int x, int z) {
-        int top = world.getHeightValue(x, z) + 1;
-        if (top > 0 && top < 256) {
-            placeSnow(world, x, top, z);
-        }
     }
 
     /** Covers one column with a top layer and, when there is a canopy, with ground snow below it. */
@@ -271,46 +321,9 @@ public final class SnowSupport {
         if (!Config.enabled) {
             return;
         }
-        if (Config.snowLogging && coverSnowloggable(world, x, z)) {
-            return;
-        }
-        if (Config.snowUnderTrees && hasCanopy(world, x, z)) {
+        if (Config.snowWorldgenTopLayers || (Config.snowWorldgenUnderTrees && hasCanopy(world, x, z))) {
             accumulateColumn(world, x, z);
-        } else if (Config.snowWorldgenTopLayers) {
-            placeTopSnow(world, x, z);
         }
-    }
-
-    /**
-     * Finds the first snowloggable block near the surface of a column and puts snow into it. Snow that sits above the
-     * block from earlier accumulation is folded into it by {@link SnowLogging#snowlog}.
-     */
-    private static boolean coverSnowloggable(World world, int x, int z) {
-        int top = world.getHeightValue(x, z) + 1;
-        if (top <= 0 || top > 255) {
-            return false;
-        }
-        int floor = Math.max(1, top - 8);
-        for (int y = top; y >= floor; y--) {
-            Block block = world.getBlock(x, y, z);
-            Block below = world.getBlock(x, y - 1, z);
-            boolean open = block.getMaterial() == Material.air || block == Blocks.snow_layer;
-            if (y > 1 && SnowLogging.isSnowloggable(block) && canSupportSnow(world, x, y - 1, z)) {
-                if (SnowLogging.snowlog(world, x, y, z)) {
-                    return true;
-                }
-            }
-            if (open && y > 1 && SnowLogging.isSnowloggable(below) && canSupportSnow(world, x, y - 2, z)) {
-                if (SnowLogging.snowlog(world, x, y - 1, z)) {
-                    return true;
-                }
-            }
-            if (block.getMaterial() != Material.air && block != Blocks.snow_layer
-                && !SnowLogging.isSnowloggable(block)) {
-                return false;
-            }
-        }
-        return false;
     }
 
     /** True when all four horizontal neighbours of a block carry snow. Used for the decorative snow under chests. */

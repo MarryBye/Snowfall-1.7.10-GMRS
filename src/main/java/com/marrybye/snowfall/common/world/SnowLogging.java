@@ -72,6 +72,28 @@ public final class SnowLogging {
         return canHoldSnow(block, metadata);
     }
 
+    /**
+     * Chests and anvils keep their top face above the block floor, so their snow is drawn as a cap on the top face
+     * instead of a base at the bottom. Returns the block-local Y where the cap starts.
+     */
+    public static double snowCapOffset(Block block) {
+        if (block instanceof BlockAnvil) {
+            return 1.0D;
+        }
+        if (block instanceof BlockChest || block instanceof BlockEnderChest) {
+            return 0.875D;
+        }
+        return 0.0D;
+    }
+
+    /** Chests and anvils carry a single thin cap; the remaining blocks can build up a full snow layer. */
+    public static int maxLayers(Block block) {
+        if (snowCapOffset(block) > 0.0D) {
+            return 1;
+        }
+        return Math.min(MAX_LAYERS, Config.snowMaxLayers);
+    }
+
     /** Adds one visual snow layer to the block. The block itself is never modified. */
     public static boolean snowlog(World world, int x, int y, int z) {
         if (world.isRemote || !Config.enabled || !Config.snowLogging || !Config.realSnowLogging) {
@@ -87,7 +109,7 @@ public final class SnowLogging {
         }
         SnowLoggingData data = SnowLoggingData.get(world);
         int layers = data.get(x, y, z);
-        if (layers >= Math.min(MAX_LAYERS, Config.snowMaxLayers)) {
+        if (layers >= maxLayers(block)) {
             return false;
         }
         data.set(x, y, z, layers + 1);

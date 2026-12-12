@@ -12,8 +12,11 @@
                    "MixinItemBlockPlacement"
                ],
     "client":  [
+                   "client.MixinBlockDoublePlant",
                    "client.MixinBlockGrass",
                    "client.MixinBlockLeaves",
+                   "client.MixinBlockPlantColor",
+                   "client.MixinBlockTallGrass",
                    "client.MixinEntityRenderer",
                    "client.MixinGuiContainer",
                    "client.MixinWorldChunkManager",

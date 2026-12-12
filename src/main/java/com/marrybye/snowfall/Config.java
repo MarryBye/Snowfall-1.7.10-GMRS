@@ -25,8 +25,10 @@ public final class Config {
     public static boolean absoluteWinter = false;
     /** Keep rain/snow weather active while absolute winter is enabled. Off by default: weather cycles normally. */
     public static boolean forceWinterWeather = false;
-    /** Tint leaves white in snowy biomes and while it snows on exposed leaves. */
+    /** Tint leaves white while they carry snow or snow falls on them. */
     public static boolean snowyLeaves = true;
+    /** Tint flowers and tall grass white while they carry snow or snow falls on them. */
+    public static boolean snowyPlants = true;
 
     // Accumulation
     /** Let snow layers build up during snowfall. */
@@ -105,7 +107,12 @@ public final class Config {
             "snowyLeaves",
             GENERAL,
             snowyLeaves,
-            "Tint leaves white in snowy biomes and while snow falls on exposed leaves.");
+            "Tint leaves white while they carry snow or snow falls on them.");
+        snowyPlants = configuration.getBoolean(
+            "snowyPlants",
+            GENERAL,
+            snowyPlants,
+            "Tint flowers and tall grass white while they carry snow or snow falls on them.");
 
         snowAccumulation = configuration
             .getBoolean("snowAccumulation", SNOW, snowAccumulation, "Let snow layers build up during snowfall.");
@@ -221,6 +228,8 @@ public final class Config {
             .set(forceWinterWeather);
         configuration.get(GENERAL, "snowyLeaves", true, "White leaves in snowy biomes.")
             .set(snowyLeaves);
+        configuration.get(GENERAL, "snowyPlants", true, "White flowers and tall grass in snow.")
+            .set(snowyPlants);
 
         configuration.get(SNOW, "snowAccumulation", true, "Accumulate snow during snowfall.")
             .set(snowAccumulation);

@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
+import com.marrybye.snowfall.client.SnowClientWorld;
 import com.marrybye.snowfall.common.world.SnowSupport;
 
 /**
@@ -25,8 +26,10 @@ public class MixinRenderBlocks {
             target = "Lnet/minecraft/block/Block;colorMultiplier(Lnet/minecraft/world/IBlockAccess;III)I"),
         require = 0)
     private int snowfall$leafColor(Block block, IBlockAccess world, int x, int y, int z) {
-        if (block.getMaterial() == Material.leaves && SnowSupport.shouldTintLeaves(world, x, y, z)) {
-            return SnowSupport.LEAF_TINT;
+        if (block.getMaterial() == Material.leaves) {
+            if (SnowSupport.shouldTintLeaves(world, SnowClientWorld.resolve(world), x, y, z)) {
+                return SnowSupport.LEAF_TINT;
+            }
         }
         return block.colorMultiplier(world, x, y, z);
     }

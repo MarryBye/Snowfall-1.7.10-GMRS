@@ -52,6 +52,13 @@ public class SnowConfigProvider implements ConfigScreenProvider {
             true);
         builder.bool(
             general,
+            "config.snowfall.snowyPlants",
+            "config.snowfall.snowyPlants.tooltip",
+            () -> Config.snowyPlants,
+            value -> Config.snowyPlants = value,
+            true);
+        builder.bool(
+            general,
             "config.snowfall.visualSnowCover",
             "config.snowfall.visualSnowCover.tooltip",
             () -> Config.visualSnowCover,
