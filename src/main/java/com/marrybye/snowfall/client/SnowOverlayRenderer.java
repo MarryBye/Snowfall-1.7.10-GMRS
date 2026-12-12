@@ -3,7 +3,6 @@ package com.marrybye.snowfall.client;
 import java.util.Map;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -85,11 +84,6 @@ public class SnowOverlayRenderer {
             Block block = world.getBlock(x, y, z);
             int meta = world.getBlockMetadata(x, y, z);
             if (block == Blocks.snow_layer || !SnowLogging.canHoldSnow(block, meta)) {
-                continue;
-            }
-            if (world.getBlock(x, y - 1, z)
-                .getMaterial() == Material.air) {
-                // The supporting block is gone; do not leave a floating snow base.
                 continue;
             }
             if (SnowBakedData.isBaked(x, y, z)) {

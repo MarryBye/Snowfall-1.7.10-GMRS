@@ -1,7 +1,6 @@
 package com.marrybye.snowfall.mixins.client;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.world.IBlockAccess;
@@ -43,8 +42,7 @@ public class MixinRenderBlocksSnow {
         if (layers <= 0) {
             return;
         }
-        if (access.getBlock(x, y - 1, z)
-            .getMaterial() == Material.air) {
+        if (access.getBlock(x, y, z) == net.minecraft.init.Blocks.air) {
             return;
         }
         short previous = com.marrybye.snowfall.client.SnowShaderCompat.begin();

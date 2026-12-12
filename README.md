@@ -60,10 +60,11 @@ Snowlogging keeps the original block in the world. Right-click a flower, grass, 
 iron bars, door, anvil or chest with a snow layer to add a visual snow layer; the depth is stored in world saved data,
 not in a tile entity. The block keeps its collision, fence connections, redstone, door logic, chest inventory and
 anvil GUI. Sneak-right-click with a shovel to remove one layer; snowballs drop as items. A normal right-click still
-opens the chest or door, and a plain left-click does not dig the snow. Several layers add real collision, so the
-player can walk up onto the snow. Grass underneath a snowlogged block renders its snowy side texture. Breaking the
-block drops all of its snowballs and leaves the block's own drops untouched. Snow disappears when its supporting block
-is removed.
+opens the chest or door, and a plain left-click does not dig the snow. A single layer has no collision; from the second
+layer the snow adds collision, so the player can walk up onto it. Grass underneath a snowlogged block renders its
+snowy side texture. Breaking a snowcovered block leaves its snow in the world as a real snow layer. A block placed in
+the same position as a real snow layer inherits that snow: snowloggable blocks get a map base, other full blocks get a
+snow layer on top. A chest or fence keeps its base when the block below it is broken.
 
 Doors, fence gates and the lower half of a double plant are treated as one target. The `Real Snowlogging` option
 switches between this interactive snow map and a fully automatic visual mode that draws a snow base under every

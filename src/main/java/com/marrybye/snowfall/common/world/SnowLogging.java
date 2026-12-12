@@ -110,6 +110,21 @@ public final class SnowLogging {
         return true;
     }
 
+    /** Sets the visual snow layer count without a sound. */
+    public static void setLayers(World world, int x, int y, int z, int layers) {
+        if (world.isRemote) {
+            return;
+        }
+        SnowLoggingData data = SnowLoggingData.get(world);
+        int clamped = Math.max(0, Math.min(Math.min(MAX_LAYERS, Config.snowMaxLayers), layers));
+        if (clamped <= 0) {
+            data.remove(x, y, z);
+        } else {
+            data.set(x, y, z, clamped);
+        }
+        sync(world, x, y, z);
+    }
+
     /** Number of visual snow layers at the position; safe on both sides. */
     public static int getLayers(IBlockAccess access, int x, int y, int z) {
         if (access instanceof World) {
@@ -157,16 +172,6 @@ public final class SnowLogging {
         return true;
     }
 
-    /** Removes the visual snow entry without dropping snowballs. */
-    public static void clear(World world, int x, int y, int z) {
-        if (world.isRemote) {
-            return;
-        }
-        SnowLoggingData.get(world)
-            .remove(x, y, z);
-        sync(world, x, y, z);
-    }
-
     /** Drops snowballs as item entities so they can be picked up. */
     public static void dropSnowball(World world, int x, int y, int z, int count) {
         if (world.isRemote || count <= 0) {
@@ -177,22 +182,38 @@ public final class SnowLogging {
         world.spawnEntityInWorld(item);
     }
 
-    /** Removes all visual snow from a broken block and drops the snowballs it was carrying. */
-    public static void dropSnowOnBreak(World world, int x, int y, int z) {
-        if (world.isRemote) {
-            return;
+    /** Converts a map entry into a real snow layer when its block is gone. Returns true when it was converted. */
+    public static boolean placeRealSnow(World world, int x, int y, int z, int layers) {
+        if (world.isRemote || layers <= 0) {
+            return false;
         }
-        int layers = getLayers(world, x, y, z);
-        if (layers <= 0) {
-            return;
+        if (!SnowSupport.canPlaceSnowAt(world, x, y, z)) {
+            dropSnowball(world, x, y, z, layers);
+            return false;
         }
-        SnowLoggingData.get(world)
-            .remove(x, y, z);
-        sync(world, x, y, z);
-        dropSnowball(world, x, y, z, layers);
+        int meta = Math.max(0, Math.min(7, layers - 1));
+        world.setBlock(x, y, z, Blocks.snow_layer, meta, 3);
+        return true;
     }
 
-    /** Removes map entries whose block is gone or no longer supported. */
+    /**
+     * Removes a broken block's visual snow. The caller can turn the returned layer count into a real snow layer after
+     * the broken block has actually left the world.
+     */
+    public static int takeLayers(World world, int x, int y, int z) {
+        if (world.isRemote) {
+            return 0;
+        }
+        SnowLoggingData data = SnowLoggingData.get(world);
+        int layers = data.get(x, y, z);
+        if (layers > 0) {
+            data.remove(x, y, z);
+            sync(world, x, y, z);
+        }
+        return layers;
+    }
+
+    /** Removes map entries whose block is gone, converting the snow into a real layer where possible. */
     public static void cleanup(World world) {
         if (world.isRemote) {
             return;
@@ -210,11 +231,21 @@ public final class SnowLogging {
             if (!world.blockExists(x, y, z)) {
                 continue;
             }
-            if (!canHoldSnow(world.getBlock(x, y, z), world.getBlockMetadata(x, y, z)) || world.getBlock(x, y - 1, z)
-                .getMaterial() == Material.air) {
-                iterator.remove();
-                data.markDirty();
-                sync(world, x, y, z);
+            Block block = world.getBlock(x, y, z);
+            int meta = world.getBlockMetadata(x, y, z);
+            if (canHoldSnow(block, meta)) {
+                continue;
+            }
+            int layers = data.get(x, y, z);
+            iterator.remove();
+            data.markDirty();
+            sync(world, x, y, z);
+            if (block.getMaterial() == Material.air) {
+                placeRealSnow(world, x, y, z, layers);
+            } else if (SnowSupport.canSupportSnow(world, x, y, z)) {
+                placeRealSnow(world, x, y + 1, z, layers);
+            } else if (layers > 0) {
+                dropSnowball(world, x, y, z, layers);
             }
         }
     }

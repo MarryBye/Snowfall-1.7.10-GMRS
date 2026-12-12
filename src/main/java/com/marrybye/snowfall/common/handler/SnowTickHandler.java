@@ -21,10 +21,11 @@ public class SnowTickHandler {
             return;
         }
         World world = event.world;
+        SnowInteractionHandler.processPending(world);
         if (world.getTotalWorldTime() % 20L == 0L) {
             SnowLegacyMigration.migrate(world);
         }
-        if (world.getTotalWorldTime() % 200L == 0L) {
+        if (world.getTotalWorldTime() % 20L == 0L) {
             SnowLogging.cleanup(world);
         }
         if (!Config.enabled || world.provider.dimensionId != 0) {
