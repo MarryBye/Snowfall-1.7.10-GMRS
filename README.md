@@ -5,9 +5,11 @@ sits on leaves, and tints leaves, tall grass and flowers in snowy biomes or whil
 grass, fences, fence gates, walls, glass panes, iron bars, doors, anvils and chests are snowlogged like in Snow Real
 Magic: the original block stays in the world and a diggable visual snow layer sits on top of it. Sneak-right-click with
 a shovel to remove one layer and collect snowballs. Chests and other blocks with tile entities get a decorative snow
-base when all four sides are covered in snow. Every screen gets falling snow and a small snow bank that grows while the
-screen stays open. Powder snow and its bucket from the modern game generate in snowy biomes. Everything is configurable
-in game, including absolute winter for the whole overworld. A world created with absolute winter starts with frozen
+base when all four sides are covered in snow. Every screen gets falling snow, a snow cap over its buttons, panels,
+text fields, inventory slots and supported modded widgets, and a bank that slowly piles up along the bottom edge in
+random hills; the in-game HUD hotbar and experience bar also get snow caps, and the bank resets when the screen is
+reopened. Powder snow and its bucket from the modern game generate in snowy biomes. Everything is configurable in
+game, including absolute winter for the whole overworld. A world created with absolute winter starts with frozen
 surface water, quenched surface lava and snow everywhere; afterwards snow accumulates only while it is snowing. The
 weather still cycles normally unless `Force Snow Weather` is enabled.
 

@@ -7,6 +7,7 @@ import com.marrybye.snowfall.client.SnowBaseRenderer;
 import com.marrybye.snowfall.client.SnowClientSyncHandler;
 import com.marrybye.snowfall.client.SnowConfigProvider;
 import com.marrybye.snowfall.client.SnowGuiOverlayHandler;
+import com.marrybye.snowfall.client.SnowHudOverlayHandler;
 import com.marrybye.snowfall.client.SnowOverlayRenderer;
 
 import cpw.mods.fml.common.event.FMLInitializationEvent;
@@ -27,5 +28,6 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new SnowOverlayRenderer());
         MinecraftForge.EVENT_BUS.register(new SnowClientSyncHandler());
         MinecraftForge.EVENT_BUS.register(new SnowGuiOverlayHandler());
+        MinecraftForge.EVENT_BUS.register(new SnowHudOverlayHandler());
     }
 }

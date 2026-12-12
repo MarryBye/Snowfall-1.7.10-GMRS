@@ -1,15 +1,25 @@
 package com.marrybye.snowfall.mixins.client;
 
+import java.util.List;
+
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.inventory.Container;
+import net.minecraft.inventory.Slot;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.marrybye.snowfall.client.IGuiContainerBounds;
+import com.marrybye.snowfall.client.IGuiContainerSlots;
+import com.marrybye.snowfall.client.SnowGuiElements;
 
-/** Exposes the panel bounds of every container screen to the snow overlay. */
+/** Exposes the panel bounds and slots of every container screen, and draws the snow caps above slots before items. */
 @Mixin(GuiContainer.class)
-public class MixinGuiContainer implements IGuiContainerBounds {
+public class MixinGuiContainer implements IGuiContainerBounds, IGuiContainerSlots {
 
     @Shadow
     protected int guiLeft;
@@ -19,6 +29,8 @@ public class MixinGuiContainer implements IGuiContainerBounds {
     protected int xSize;
     @Shadow
     protected int ySize;
+    @Shadow
+    public Container inventorySlots;
 
     @Override
     public int snowfall$guiLeft() {
@@ -38,5 +50,20 @@ public class MixinGuiContainer implements IGuiContainerBounds {
     @Override
     public int snowfall$guiHeight() {
         return ySize;
+    }
+
+    @Override
+    public List<Slot> snowfall$slots() {
+        return inventorySlots == null ? null : inventorySlots.inventorySlots;
+    }
+
+    @Inject(
+        method = "drawScreen",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/inventory/GuiContainer;drawGuiContainerBackgroundLayer(FII)V",
+            shift = At.Shift.AFTER))
+    private void snowfall$drawSlotCaps(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+        SnowGuiElements.renderSlotCaps((GuiScreen) (Object) this, guiLeft, guiTop);
     }
 }

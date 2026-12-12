@@ -3,13 +3,27 @@ package com.marrybye.snowfall.client;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraftforge.client.event.GuiScreenEvent.DrawScreenEvent;
+import net.minecraftforge.client.event.GuiScreenEvent.InitGuiEvent;
 
 import com.marrybye.snowfall.Config;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
-/** Draws the screen snow after the complete screen, including modded drawScreen overrides. */
+/**
+ * Draws the element snow caps and the falling snow after the complete screen, including modded drawScreen overrides.
+ * Snow accumulates at the bottom of the whole screen and starts over whenever a screen is opened.
+ */
 public class SnowGuiOverlayHandler {
+
+    @SubscribeEvent
+    public void onInitGui(InitGuiEvent.Post event) {
+        SnowGuiOverlay.reset();
+    }
+
+    @SubscribeEvent
+    public void onDrawScreenPre(DrawScreenEvent.Pre event) {
+        SnowGuiElements.beginFrame();
+    }
 
     @SubscribeEvent
     public void onDrawScreenPost(DrawScreenEvent.Post event) {
@@ -17,19 +31,10 @@ public class SnowGuiOverlayHandler {
         if (screen == null || !Config.enabled) {
             return;
         }
-        if (screen instanceof GuiContainer) {
-            if (!(screen instanceof IGuiContainerBounds)) {
-                return;
-            }
-            IGuiContainerBounds bounds = (IGuiContainerBounds) screen;
-            SnowGuiOverlay.render(
-                screen,
-                bounds.snowfall$guiLeft(),
-                bounds.snowfall$guiTop(),
-                bounds.snowfall$guiWidth(),
-                bounds.snowfall$guiHeight());
-        } else if (Config.guiSnowAllScreens) {
-            SnowGuiOverlay.render(screen, 0, 6, screen.width, Math.max(1, screen.height - 6));
+        if (!(screen instanceof GuiContainer) && !Config.guiSnowAllScreens) {
+            return;
         }
+        SnowGuiElements.render(screen);
+        SnowGuiOverlay.render(screen, 0, 0, screen.width, screen.height);
     }
 }

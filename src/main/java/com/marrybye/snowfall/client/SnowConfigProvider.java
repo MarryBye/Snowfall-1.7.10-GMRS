@@ -266,13 +266,14 @@ public class SnowConfigProvider implements ConfigScreenProvider {
             10);
         builder.integer(
             gui,
-            "config.snowfall.guiSnowMaxHeight",
-            "config.snowfall.guiSnowMaxHeight.tooltip",
-            () -> Config.guiSnowMaxHeight,
-            value -> Config.guiSnowMaxHeight = value,
-            6,
-            1,
-            24);
+            "config.snowfall.guiSnowMaxHeightPercent",
+            "config.snowfall.guiSnowMaxHeightPercent.tooltip",
+            () -> Config.guiSnowMaxHeightPercent,
+            value -> Config.guiSnowMaxHeightPercent = value,
+            50,
+            5,
+            80,
+            5);
 
         builder.onSave(Config::save);
     }

@@ -19,6 +19,9 @@
                    "client.MixinBlockTallGrass",
                    "client.MixinEntityRenderer",
                    "client.MixinGuiContainer",
+                   "client.MixinGuiIngameForge",
+                   "client.MixinGuiScreen",
+                   "client.MixinGuiTextField",
                    "client.MixinWorldChunkManager",
                    "client.MixinRenderBlocks",
                    "client.MixinRenderBlocksSnow"

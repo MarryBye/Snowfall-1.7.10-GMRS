@@ -79,16 +79,16 @@ public final class Config {
     // Interface
     /** Falling snow in screens. */
     public static boolean guiSnowfall = true;
-    /** Snow pixels pile up on the top edge of an open container screen. */
+    /** Snow piles up along the bottom edge while a screen stays open. */
     public static boolean guiSnowAccumulation = true;
-    /** Draw a snow cap along the top edge of every screen. */
+    /** Draw a snow cap over buttons, panels and text fields in screens. */
     public static boolean guiSnowCover = true;
     /** Apply the snow overlay to every screen, not only container screens. */
     public static boolean guiSnowAllScreens = true;
     /** Number of falling flakes, 0-200. */
     public static int guiSnowIntensity = 60;
-    /** Maximum height of the accumulated snow bank in pixels. */
-    public static int guiSnowMaxHeight = 6;
+    /** Maximum height of the accumulated snow bank as a percentage of the screen height. */
+    public static int guiSnowMaxHeightPercent = 50;
 
     private Config() {}
 
@@ -217,16 +217,27 @@ public final class Config {
             "Powder snow extinguishes burning entities.");
 
         guiSnowfall = configuration.getBoolean("guiSnowfall", GUI, guiSnowfall, "Falling snow in screens.");
-        guiSnowAccumulation = configuration
-            .getBoolean("guiSnowAccumulation", GUI, guiSnowAccumulation, "Snow pixels pile up in open screens.");
-        guiSnowCover = configuration
-            .getBoolean("guiSnowCover", GUI, guiSnowCover, "Draw a snow cap along the top edge of every screen.");
+        guiSnowAccumulation = configuration.getBoolean(
+            "guiSnowAccumulation",
+            GUI,
+            guiSnowAccumulation,
+            "Snow piles up at the bottom of open screens.");
+        guiSnowCover = configuration.getBoolean(
+            "guiSnowCover",
+            GUI,
+            guiSnowCover,
+            "Draw snow caps over buttons, panels and text fields in screens.");
         guiSnowAllScreens = configuration
             .getBoolean("guiSnowAllScreens", GUI, guiSnowAllScreens, "Apply the snow overlay to every screen.");
         guiSnowIntensity = configuration
             .getInt("guiSnowIntensity", GUI, guiSnowIntensity, 0, 200, "Number of falling snow flakes in screens.");
-        guiSnowMaxHeight = configuration
-            .getInt("guiSnowMaxHeight", GUI, guiSnowMaxHeight, 1, 24, "Maximum height of the snow bank in pixels.");
+        guiSnowMaxHeightPercent = configuration.getInt(
+            "guiSnowMaxHeightPercent",
+            GUI,
+            guiSnowMaxHeightPercent,
+            5,
+            80,
+            "Maximum height of the snow bank in percent of the screen height.");
 
         if (configuration.hasChanged()) {
             configuration.save();
@@ -296,16 +307,16 @@ public final class Config {
 
         configuration.get(GUI, "guiSnowfall", true, "Falling snow in screens.")
             .set(guiSnowfall);
-        configuration.get(GUI, "guiSnowAccumulation", true, "Snow accumulates in screens.")
+        configuration.get(GUI, "guiSnowAccumulation", true, "Snow accumulates at the bottom of screens.")
             .set(guiSnowAccumulation);
-        configuration.get(GUI, "guiSnowCover", true, "Snow cap on top of screens.")
+        configuration.get(GUI, "guiSnowCover", true, "Snow caps over buttons, panels and text fields.")
             .set(guiSnowCover);
         configuration.get(GUI, "guiSnowAllScreens", true, "Snow on all screens.")
             .set(guiSnowAllScreens);
         configuration.get(GUI, "guiSnowIntensity", 60, "Falling flake count.")
             .set(guiSnowIntensity);
-        configuration.get(GUI, "guiSnowMaxHeight", 6, "Maximum snow bank height.")
-            .set(guiSnowMaxHeight);
+        configuration.get(GUI, "guiSnowMaxHeightPercent", 50, "Maximum snow bank height in percent of the screen.")
+            .set(guiSnowMaxHeightPercent);
 
         configuration.save();
     }
