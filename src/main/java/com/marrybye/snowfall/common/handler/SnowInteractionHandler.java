@@ -78,10 +78,10 @@ public class SnowInteractionHandler {
 
         // The upper half of a door or double plant is not a separate snowlogging target.
         if ((clicked instanceof BlockDoor || clicked instanceof BlockDoublePlant) && (clickedMeta & 8) != 0) {
-            return SnowLogging.snowlog(world, x, y - 1, z);
+            return SnowLogging.snowlog(world, x, y - 1, z, true);
         }
         if (SnowLogging.canHoldSnow(clicked, clickedMeta)) {
-            return SnowLogging.snowlog(world, x, y, z);
+            return SnowLogging.snowlog(world, x, y, z, true);
         }
 
         // Clicking the ground directly below a plant is the common way to snowlog it.
@@ -89,7 +89,7 @@ public class SnowInteractionHandler {
             Block above = world.getBlock(x, y + 1, z);
             int aboveMeta = world.getBlockMetadata(x, y + 1, z);
             if (SnowLogging.canHoldSnow(above, aboveMeta)) {
-                return SnowLogging.snowlog(world, x, y + 1, z);
+                return SnowLogging.snowlog(world, x, y + 1, z, true);
             }
         }
         return false;
@@ -97,17 +97,17 @@ public class SnowInteractionHandler {
 
     private static boolean tryScrape(World world, int x, int y, int z) {
         if (SnowLogging.getLayers(world, x, y, z) > 0) {
-            return SnowLogging.removeLayer(world, x, y, z);
+            return SnowLogging.removeLayer(world, x, y, z, true);
         }
         if (SnowLogging.getLayers(world, x, y + 1, z) > 0) {
-            return SnowLogging.removeLayer(world, x, y + 1, z);
+            return SnowLogging.removeLayer(world, x, y + 1, z, true);
         }
         // Aiming at the upper half of a door or double plant should clear the snow on the lower half.
         Block block = world.getBlock(x, y, z);
         int meta = world.getBlockMetadata(x, y, z);
         if ((block instanceof BlockDoor || block instanceof BlockDoublePlant) && (meta & 8) != 0
             && SnowLogging.getLayers(world, x, y - 1, z) > 0) {
-            return SnowLogging.removeLayer(world, x, y - 1, z);
+            return SnowLogging.removeLayer(world, x, y - 1, z, true);
         }
         return false;
     }

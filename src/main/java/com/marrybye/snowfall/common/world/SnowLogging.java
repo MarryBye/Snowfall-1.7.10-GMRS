@@ -72,15 +72,20 @@ public final class SnowLogging {
         return canHoldSnow(block, metadata);
     }
 
-    /** Adds one visual snow layer to the block. The block itself is never modified. */
+    /** Adds one visual snow layer to the block without a sound. Used by weather and world generation. */
     public static boolean snowlog(World world, int x, int y, int z) {
+        return snowlog(world, x, y, z, false);
+    }
+
+    /** Adds one visual snow layer to the block. The block itself is never modified. */
+    public static boolean snowlog(World world, int x, int y, int z, boolean playSound) {
         if (world.isRemote || !Config.enabled || !Config.snowLogging || !Config.realSnowLogging) {
             return false;
         }
         Block block = world.getBlock(x, y, z);
         int metadata = world.getBlockMetadata(x, y, z);
         if ((block instanceof BlockDoor || block instanceof BlockDoublePlant) && (metadata & 8) != 0) {
-            return snowlog(world, x, y - 1, z);
+            return snowlog(world, x, y - 1, z, playSound);
         }
         if (!canHoldSnow(block, metadata)) {
             return false;
@@ -92,7 +97,16 @@ public final class SnowLogging {
         }
         data.set(x, y, z, layers + 1);
         sync(world, x, y, z);
-        world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "dig.snow", 1.0F, 1.0F);
+        if (playSound) {
+            Block.SoundType sound = Blocks.snow_layer.stepSound;
+            world.playSoundEffect(
+                x + 0.5D,
+                y + 0.5D,
+                z + 0.5D,
+                sound.func_150496_b(),
+                (sound.getVolume() + 1.0F) / 2.0F,
+                sound.getPitch() * 0.8F);
+        }
         return true;
     }
 
@@ -116,8 +130,13 @@ public final class SnowLogging {
         return 0;
     }
 
-    /** Removes one layer and returns true when a layer was removed. */
+    /** Removes one layer silently. Used by automatic melting. */
     public static boolean removeLayer(World world, int x, int y, int z) {
+        return removeLayer(world, x, y, z, false);
+    }
+
+    /** Removes one layer and returns true when a layer was removed. */
+    public static boolean removeLayer(World world, int x, int y, int z, boolean playSound) {
         if (world.isRemote) {
             return false;
         }
@@ -132,7 +151,9 @@ public final class SnowLogging {
             data.set(x, y, z, layers - 1);
         }
         sync(world, x, y, z);
-        world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "dig.snow", 1.0F, 1.0F);
+        if (playSound) {
+            world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "dig.snow", 1.0F, 1.0F);
+        }
         return true;
     }
 
