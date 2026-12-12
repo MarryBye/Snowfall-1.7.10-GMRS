@@ -16,9 +16,11 @@ config.snowfall.forceWinterWeather.tooltip=Off by default. When on, rain and sno
 config.snowfall.snowyLeaves=White Leaves
 config.snowfall.snowyLeaves.tooltip=Tints leaves white in snowy biomes and while snow falls on exposed leaves.
 config.snowfall.visualSnowCover=Snow Under Blocks
-config.snowfall.visualSnowCover.tooltip=Draws a snow base under chests and other blocks with tile entities when all four sides have snow.
+config.snowfall.visualSnowCover.tooltip=Draw the automatic snow base in visual mode when all four sides have snow.
 config.snowfall.snowLogging=Snowlogged Plants And Blocks
-config.snowfall.snowLogging.tooltip=Put snow into the same block as flowers, grass, fences, fence gates, doors and anvils. Right-click with a shovel to dig it out.
+config.snowfall.snowLogging.tooltip=Master switch for snowlogging. Right-click with a snow layer to add diggable snow over plants, fences, panes, iron bars, doors, anvils and chests, or use the visual mode below.
+config.snowfall.realSnowLogging=Real Snowlogging
+config.snowfall.realSnowLogging.tooltip=On: right-click with a snow layer to add diggable snow over plants, fences, gates, panes, iron bars, doors, anvils and chests without replacing them. Sneak-right-click with a shovel to remove it. Off: draw an automatic snow base under every supported block, and all blocks stay functional.
 
 config.snowfall.snowAccumulation=Accumulate Snow
 config.snowfall.snowAccumulation.tooltip=Let snow layers build up while it snows.

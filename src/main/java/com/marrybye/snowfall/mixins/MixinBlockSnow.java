@@ -29,6 +29,11 @@ public class MixinBlockSnow {
         if (!Config.enabled) {
             return;
         }
+        if (world.getBlock(x, y, z) == Blocks.snow_layer && (world.getBlockMetadata(x, y, z) & 8) != 0) {
+            // A snowlogged layer may have replaced a floating fence or a plant on a snow layer; never delete it.
+            cir.setReturnValue(true);
+            return;
+        }
         Block below = world.getBlock(x, y - 1, z);
         if (!Config.snowOnLeaves && below.getMaterial() == Material.leaves) {
             cir.setReturnValue(false);
@@ -53,9 +58,11 @@ public class MixinBlockSnow {
             return;
         }
         if (world.getSavedLightValue(EnumSkyBlock.Block, x, y, z) > 11) {
-            int layers = world.getBlockMetadata(x, y, z) & 7;
+            int meta = world.getBlockMetadata(x, y, z);
+            int layers = meta & 7;
             if (layers > 0) {
-                world.setBlockMetadataWithNotify(x, y, z, layers - 1, 3);
+                // Keep the snowlogged marker; clearing it would strand the tile entity and hide the stored block.
+                world.setBlockMetadataWithNotify(x, y, z, (meta & 8) | (layers - 1), 3);
             } else {
                 world.setBlockToAir(x, y, z);
             }

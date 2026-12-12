@@ -1,6 +1,8 @@
 package com.marrybye.snowfall.client;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockDoor;
+import net.minecraft.block.BlockDoublePlant;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Tessellator;
@@ -9,7 +11,6 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.AxisAlignedBB;
-import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
@@ -23,28 +24,23 @@ import com.marrybye.snowfall.common.world.SnowSupport;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 /**
- * Draws the snow that shares a block with a plant, fence, door or anvil, plus the decorative snow under chests and
- * other full blocks with tile entities.
+ * Visual mode: draws an automatic snow base under plants, fences, doors, anvils, chests and other supported blocks when
+ * all four horizontal neighbours carry snow. Nothing is replaced and nothing is stored. The real snowlogging mode uses
+ * {@link SnowOverlayRenderer} instead.
  */
 public class SnowBaseRenderer {
 
     private static final int RADIUS = 12;
-    private static final double LAYER_HEIGHT = 0.125D;
-    private static final double FAKE_INSET = 0.002D;
 
     @SubscribeEvent
     public void onRenderWorldLast(RenderWorldLastEvent event) {
-        if (!Config.enabled) {
+        if (!Config.enabled || !Config.snowLogging || Config.realSnowLogging || !Config.visualSnowCover) {
             return;
         }
         Minecraft minecraft = Minecraft.getMinecraft();
         World world = minecraft.theWorld;
         Entity view = minecraft.renderViewEntity;
         if (world == null || view == null) {
-            return;
-        }
-        IIcon icon = Blocks.snow_layer.getIcon(1, 0);
-        if (icon == null) {
             return;
         }
 
@@ -60,8 +56,12 @@ public class SnowBaseRenderer {
         GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glDisable(GL11.GL_BLEND);
+        minecraft.entityRenderer.enableLightmap(event.partialTicks);
         minecraft.getTextureManager()
             .bindTexture(TextureMap.locationBlocksTexture);
+
+        // RenderBlocks works in absolute world coordinates, so move the world back under the camera first.
+        GL11.glTranslated(-offsetX, -offsetY, -offsetZ);
 
         Tessellator tessellator = Tessellator.instance;
         tessellator.startDrawingQuads();
@@ -77,100 +77,46 @@ public class SnowBaseRenderer {
                 int minY = Math.max(1, surface - 16);
                 for (int y = minY; y <= maxY; y++) {
                     Block block = world.getBlock(x, y, z);
-                    int layers = 0;
-                    if (SnowLogging.isSnowloggable(block)) {
-                        layers = SnowLogging.getLayers(world, x, y, z);
-                    }
-                    if (layers > 0) {
-                        double height = Math.min(1.0D, layers * LAYER_HEIGHT);
-                        addSnow(tessellator, world, icon, x, y, z, 0.0D, height, offsetX, offsetY, offsetZ);
-                        continue;
-                    }
-                    if (!Config.visualSnowCover || SnowLogging.isSnowloggable(block)) {
-                        continue;
-                    }
-                    if (block.getMaterial() == Material.air) {
+                    if (block.getMaterial() == Material.air || block == Blocks.snow_layer || block == Blocks.snow) {
                         continue;
                     }
                     int meta = world.getBlockMetadata(x, y, z);
-                    if (!block.hasTileEntity(meta)) {
+                    if ((block instanceof BlockDoor || block instanceof BlockDoublePlant) && (meta & 8) != 0) {
+                        // Only the lower half of a door or double plant gets the base.
                         continue;
                     }
-                    AxisAlignedBB box = block.getCollisionBoundingBoxFromPool(world, x, y, z);
-                    if (box == null || box.maxY < 0.999D) {
+                    boolean supported = SnowLogging.canHoldSnow(block, meta);
+                    boolean tileEntityBlock = block.hasTileEntity(meta);
+                    if (!supported && !tileEntityBlock) {
+                        continue;
+                    }
+                    if (tileEntityBlock && !isLargeBlock(block, world, x, y, z)) {
+                        continue;
+                    }
+                    if (world.getBlock(x, y - 1, z)
+                        .getMaterial() == Material.air) {
+                        // The supporting block is gone; do not leave a floating base.
                         continue;
                     }
                     if (!SnowSupport.hasSnowAround(world, x, y, z)) {
                         continue;
                     }
-                    addSnow(tessellator, world, icon, x, y, z, FAKE_INSET, LAYER_HEIGHT, offsetX, offsetY, offsetZ);
+                    SnowRenderUtil.render(world, x, y, z, 1);
                 }
             }
         }
         tessellator.draw();
 
+        GL11.glTranslated(offsetX, offsetY, offsetZ);
+        minecraft.entityRenderer.disableLightmap(event.partialTicks);
+
         GL11.glPopMatrix();
         GL11.glPopAttrib();
     }
 
-    private void addSnow(Tessellator tessellator, World world, IIcon icon, int x, int y, int z, double inset,
-        double height, double offsetX, double offsetY, double offsetZ) {
-        double minU = icon.getMinU();
-        double maxU = icon.getMaxU();
-        double minV = icon.getMinV();
-        double maxV = icon.getMaxV();
-        double x0 = x - offsetX + inset;
-        double x1 = x - offsetX + 1.0D - inset;
-        double z0 = z - offsetZ + inset;
-        double z1 = z - offsetZ + 1.0D - inset;
-        double y0 = y - offsetY;
-        double y1 = y0 + height;
-
-        tessellator.setBrightness(world.getLightBrightnessForSkyBlocks(x, y + 1, z, 0));
-        tessellator.setColorOpaque_F(1.0F, 1.0F, 1.0F);
-
-        // Top
-        tessellator.addVertexWithUV(x0, y1, z0, minU, minV);
-        tessellator.addVertexWithUV(x0, y1, z1, minU, maxV);
-        tessellator.addVertexWithUV(x1, y1, z1, maxU, maxV);
-        tessellator.addVertexWithUV(x1, y1, z0, maxU, minV);
-
-        tessellator.setBrightness(world.getLightBrightnessForSkyBlocks(x, y, z, 0));
-
-        // North and south
-        if (isSideVisible(world, x, y, z - 1)) {
-            tessellator.addVertexWithUV(x0, y1, z0, minU, minV);
-            tessellator.addVertexWithUV(x1, y1, z0, maxU, minV);
-            tessellator.addVertexWithUV(x1, y0, z0, maxU, maxV);
-            tessellator.addVertexWithUV(x0, y0, z0, minU, maxV);
-        }
-        if (isSideVisible(world, x, y, z + 1)) {
-            tessellator.addVertexWithUV(x1, y1, z1, minU, minV);
-            tessellator.addVertexWithUV(x0, y1, z1, maxU, minV);
-            tessellator.addVertexWithUV(x0, y0, z1, maxU, maxV);
-            tessellator.addVertexWithUV(x1, y0, z1, minU, maxV);
-        }
-
-        // West and east
-        if (isSideVisible(world, x - 1, y, z)) {
-            tessellator.addVertexWithUV(x0, y1, z1, minU, minV);
-            tessellator.addVertexWithUV(x0, y1, z0, maxU, minV);
-            tessellator.addVertexWithUV(x0, y0, z0, maxU, maxV);
-            tessellator.addVertexWithUV(x0, y0, z1, minU, maxV);
-        }
-        if (isSideVisible(world, x + 1, y, z)) {
-            tessellator.addVertexWithUV(x1, y1, z0, minU, minV);
-            tessellator.addVertexWithUV(x1, y1, z1, maxU, minV);
-            tessellator.addVertexWithUV(x1, y0, z1, maxU, maxV);
-            tessellator.addVertexWithUV(x1, y0, z0, minU, maxV);
-        }
-    }
-
-    private boolean isSideVisible(World world, int x, int y, int z) {
-        if (!world.blockExists(x, y, z)) {
-            return false;
-        }
-        return !world.getBlock(x, y, z)
-            .isOpaqueCube();
+    /** Chests are slightly smaller than a full cube; ignore tiny tile-entity blocks such as hoppers or signs. */
+    private boolean isLargeBlock(Block block, World world, int x, int y, int z) {
+        AxisAlignedBB box = block.getCollisionBoundingBoxFromPool(world, x, y, z);
+        return box != null && box.maxY >= 0.75D && box.maxX - box.minX >= 0.75D && box.maxZ - box.minZ >= 0.75D;
     }
 }

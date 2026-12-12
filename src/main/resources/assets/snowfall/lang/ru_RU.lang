@@ -16,9 +16,11 @@ config.snowfall.forceWinterWeather.tooltip=По умолчанию выключ�
 config.snowfall.snowyLeaves=Белые листья
 config.snowfall.snowyLeaves.tooltip=Красит листья в белый цвет в снежных биомах и под падающим снегом.
 config.snowfall.visualSnowCover=Снег под блоками
-config.snowfall.visualSnowCover.tooltip=Рисует снежную подложку под сундуками и другими блоками с тайл-энтити, если снег есть со всех четырёх сторон.
+config.snowfall.visualSnowCover.tooltip=Рисует автоматическую снежную подложку в визуальном режиме, если снег есть со всех четырёх сторон.
 config.snowfall.snowLogging=Снег вместе с растениями и блоками
-config.snowfall.snowLogging.tooltip=Помещает снег в тот же блок, что цветы, трава, заборы, калитки, двери и наковальни. Снег вскапывается правым щелчком лопатой.
+config.snowfall.snowLogging.tooltip=Главный переключатель сноулоггинга. ПКМ слоем снега добавляет вскапываемый снег поверх растений, заборов, панелей, прутьев, дверей, наковален и сундуков, либо включите визуальный режим ниже.
+config.snowfall.realSnowLogging=Настоящий сноулоггинг
+config.snowfall.realSnowLogging.tooltip=Вкл.: ПКМ слоем снега добавляет вскапываемый снег поверх растений, заборов, калиток, панелей, прутьев, дверей, наковален и сундуков, не заменяя сами блоки. Shift+ПКМ лопатой убирает снег. Выкл.: под всеми поддерживаемыми блоками рисуется автоматическая снежная подложка, все блоки остаются функциональными.
 
 config.snowfall.snowAccumulation=Накопление снега
 config.snowfall.snowAccumulation.tooltip=Слои снега растут во время снегопада.

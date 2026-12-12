@@ -7,15 +7,18 @@
     "compatibilityLevel":  "JAVA_8",
     "mixins":  [
                    "MixinBiomeGenBase",
+                   "MixinBlockCollision",
                    "MixinBlockSnow",
-                   "MixinBlockSnowTile"
+                   "MixinItemBlockPlacement"
                ],
     "client":  [
+                   "client.MixinBlockGrass",
                    "client.MixinBlockLeaves",
                    "client.MixinEntityRenderer",
                    "client.MixinGuiContainer",
                    "client.MixinWorldChunkManager",
-                   "client.MixinRenderBlocks"
+                   "client.MixinRenderBlocks",
+                   "client.MixinRenderBlocksSnow"
                ],
     "server":  [
 

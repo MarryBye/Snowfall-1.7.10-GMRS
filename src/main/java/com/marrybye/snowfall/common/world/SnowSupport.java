@@ -99,8 +99,9 @@ public final class SnowSupport {
             if (Config.snowLogging && y > 1
                 && SnowLogging.isSnowloggable(block)
                 && canSupportSnow(world, x, y - 1, z)) {
-                SnowLogging.snowlog(world, x, y, z);
-                return;
+                if (SnowLogging.snowlog(world, x, y, z)) {
+                    return;
+                }
             }
 
             // Snowlogging wins over a new layer above the block, otherwise fences, doors and anvils would never get
@@ -109,8 +110,9 @@ public final class SnowSupport {
                 && y > 1
                 && SnowLogging.isSnowloggable(below)
                 && canSupportSnow(world, x, y - 2, z)) {
-                SnowLogging.snowlog(world, x, y - 1, z);
-                return;
+                if (SnowLogging.snowlog(world, x, y - 1, z)) {
+                    return;
+                }
             }
 
             if (block == Blocks.snow_layer) {
@@ -178,9 +180,11 @@ public final class SnowSupport {
     }
 
     private static void raiseSnow(World world, int x, int y, int z) {
-        int layers = world.getBlockMetadata(x, y, z) & 7;
+        int meta = world.getBlockMetadata(x, y, z);
+        int layers = meta & 7;
         if (layers < Config.snowMaxLayers - 1) {
-            world.setBlockMetadataWithNotify(x, y, z, layers + 1, 3);
+            // Preserve the snowlogged marker so a plant kept inside the snow is not lost.
+            world.setBlockMetadataWithNotify(x, y, z, (meta & 8) | (layers + 1), 3);
         }
     }
 
@@ -200,7 +204,7 @@ public final class SnowSupport {
                 boolean warm = !isSnowyBiome(world, x, z);
                 boolean bright = world.getSavedLightValue(EnumSkyBlock.Block, x, y, z) > 11;
                 if (warm || bright) {
-                    SnowLogging.removeLayers(world, x, y, z, 1);
+                    SnowLogging.removeLayer(world, x, y, z);
                 }
                 return;
             }
@@ -210,9 +214,10 @@ public final class SnowSupport {
             boolean warm = !isSnowyBiome(world, x, z);
             boolean bright = world.getSavedLightValue(EnumSkyBlock.Block, x, y, z) > 11;
             if (warm || bright) {
-                int layers = world.getBlockMetadata(x, y, z) & 7;
+                int meta = world.getBlockMetadata(x, y, z);
+                int layers = meta & 7;
                 if (layers > 0) {
-                    world.setBlockMetadataWithNotify(x, y, z, layers - 1, 3);
+                    world.setBlockMetadataWithNotify(x, y, z, (meta & 8) | (layers - 1), 3);
                 } else {
                     world.setBlockToAir(x, y, z);
                 }
@@ -291,12 +296,14 @@ public final class SnowSupport {
             Block below = world.getBlock(x, y - 1, z);
             boolean open = block.getMaterial() == Material.air || block == Blocks.snow_layer;
             if (y > 1 && SnowLogging.isSnowloggable(block) && canSupportSnow(world, x, y - 1, z)) {
-                SnowLogging.snowlog(world, x, y, z);
-                return true;
+                if (SnowLogging.snowlog(world, x, y, z)) {
+                    return true;
+                }
             }
             if (open && y > 1 && SnowLogging.isSnowloggable(below) && canSupportSnow(world, x, y - 2, z)) {
-                SnowLogging.snowlog(world, x, y - 1, z);
-                return true;
+                if (SnowLogging.snowlog(world, x, y - 1, z)) {
+                    return true;
+                }
             }
             if (block.getMaterial() != Material.air && block != Blocks.snow_layer
                 && !SnowLogging.isSnowloggable(block)) {
@@ -307,13 +314,13 @@ public final class SnowSupport {
     }
 
     /** True when all four horizontal neighbours of a block carry snow. Used for the decorative snow under chests. */
-    public static boolean hasSnowAround(World world, int x, int y, int z) {
+    public static boolean hasSnowAround(IBlockAccess world, int x, int y, int z) {
         return isSnowAt(world, x - 1, y, z) && isSnowAt(world, x + 1, y, z)
             && isSnowAt(world, x, y, z - 1)
             && isSnowAt(world, x, y, z + 1);
     }
 
-    private static boolean isSnowAt(World world, int x, int y, int z) {
+    private static boolean isSnowAt(IBlockAccess world, int x, int y, int z) {
         Block block = world.getBlock(x, y, z);
         if (block == Blocks.snow || block == Blocks.snow_layer) {
             return true;

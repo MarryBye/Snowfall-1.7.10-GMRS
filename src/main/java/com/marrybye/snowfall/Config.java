@@ -55,6 +55,8 @@ public final class Config {
     public static boolean visualSnowCover = true;
     /** Put snow into the same block as plants, fences, doors and anvils. */
     public static boolean snowLogging = true;
+    /** Replace supported blocks with real snow. Off draws only a fake snow base and keeps every block usable. */
+    public static boolean realSnowLogging = true;
 
     // Powder snow
     /** Generate powder snow patches in snowy biomes. */
@@ -152,16 +154,14 @@ public final class Config {
             "Generate a top snow layer in newly generated chunks during absolute winter.");
         freezeWater = configuration
             .getBoolean("freezeWater", SNOW, freezeWater, "Freeze exposed water during absolute winter.");
-        visualSnowCover = configuration.getBoolean(
-            "visualSnowCover",
+        visualSnowCover = configuration
+            .getBoolean("visualSnowCover", SNOW, visualSnowCover, "Draw the automatic snow base in visual mode only.");
+        snowLogging = configuration.getBoolean("snowLogging", SNOW, snowLogging, "Master switch for snowlogging.");
+        realSnowLogging = configuration.getBoolean(
+            "realSnowLogging",
             SNOW,
-            visualSnowCover,
-            "Draw a snow base under chests and other full blocks with tile entities when all four sides have snow.");
-        snowLogging = configuration.getBoolean(
-            "snowLogging",
-            SNOW,
-            snowLogging,
-            "Let snow occupy the same block as flowers, grass, fences, doors and anvils.");
+            realSnowLogging,
+            "Add diggable snow over supported blocks without replacing them. Off is automatic visual only.");
 
         powderSnowWorldgen = configuration.getBoolean(
             "powderSnowWorldgen",
@@ -244,10 +244,12 @@ public final class Config {
             .set(snowWorldgenTopLayers);
         configuration.get(SNOW, "freezeWater", true, "Freeze water in absolute winter.")
             .set(freezeWater);
-        configuration.get(SNOW, "visualSnowCover", true, "Snow base under chests and other blocks with tile entities.")
+        configuration.get(SNOW, "visualSnowCover", true, "Automatic snow base in visual mode.")
             .set(visualSnowCover);
-        configuration.get(SNOW, "snowLogging", true, "Snow in the same block as plants, fences, doors and anvils.")
+        configuration.get(SNOW, "snowLogging", true, "Master switch for snowlogging.")
             .set(snowLogging);
+        configuration.get(SNOW, "realSnowLogging", true, "Diggable snow map instead of automatic visual bases.")
+            .set(realSnowLogging);
 
         configuration.get(POWDER, "powderSnowWorldgen", true, "Powder snow worldgen.")
             .set(powderSnowWorldgen);

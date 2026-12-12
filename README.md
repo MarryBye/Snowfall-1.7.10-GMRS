@@ -1,13 +1,14 @@
 # Snowfall
 
 Winter for Minecraft 1.7.10 on the GT New Horizons stack. Snow builds up in layers, covers the ground under trees,
-sits on leaves, and turns leaves white in cold biomes. Flowers, grass, fences, fence gates, doors and anvils hold snow
-in the same block as in Snow Real Magic without being replaced, so they keep all of their behaviour. Right-click with
-a shovel to dig the snow out one layer at a time and collect snowballs. Chests and other full blocks with tile
-entities get a decorative snow base when all four sides are covered in snow. Every screen gets falling snow and a
-small snow bank that grows while the screen stays open. Powder snow and its bucket from the modern game generate in
-snowy biomes. Everything is configurable in game, including absolute winter for the whole overworld. Absolute winter
-starts with snow already on the terrain, but the weather still cycles normally unless `Force Snow Weather` is enabled.
+sits on leaves, and turns leaves white in cold biomes. Flowers, grass, fences, fence gates, walls, glass panes, iron
+bars, doors, anvils and chests are snowlogged like in Snow Real Magic: the original block stays in the world and a
+diggable visual snow layer sits on top of it. Sneak-right-click with a shovel to remove one layer and collect
+snowballs. Chests and other blocks with tile entities get a decorative snow base when all four sides are covered in
+snow. Every screen gets falling snow and a small snow bank that grows while the screen stays open. Powder snow and its
+bucket from the modern game generate in snowy biomes. Everything is configurable in game, including absolute winter for
+the whole overworld. Absolute winter starts with snow already on the terrain, but the weather still cycles normally
+unless `Force Snow Weather` is enabled.
 
 ## Requirements
 
@@ -54,13 +55,19 @@ library, so download the release jar rather than adding it as a Gradle dependenc
 
 ## Snowlogging
 
-Flowers, tall grass, saplings, fences, fence gates, doors and anvils can share their block with snow. The depth is
-stored on the block itself, so a snowlogged door still opens, an anvil still repairs items and fences still connect.
-Right-click with a shovel to remove one layer and get a snowball back. Breaking the block drops the snow inside it
-together with the block.
+Snowlogging keeps the original block in the world. Right-click a flower, grass, fence, fence gate, wall, glass pane,
+iron bars, door, anvil or chest with a snow layer to add a visual snow layer; the depth is stored in world saved data,
+not in a tile entity. The block keeps its collision, fence connections, redstone, door logic, chest inventory and
+anvil GUI. Sneak-right-click with a shovel to remove one layer; snowballs drop as items. A normal right-click still
+opens the chest or door, and a plain left-click does not dig the snow. Several layers add real collision, so the
+player can walk up onto the snow. Grass underneath a snowlogged block renders its snowy side texture. Breaking the
+block drops all of its snowballs and leaves the block's own drops untouched. Snow disappears when its supporting block
+is removed.
 
-Chests and other full blocks that already have a tile entity cannot store snow. They receive a purely decorative snow
-base instead, and only when snow touches all four horizontal sides of the block.
+Doors, fence gates and the lower half of a double plant are treated as one target. The `Real Snowlogging` option
+switches between this interactive snow map and a fully automatic visual mode that draws a snow base under every
+supported block when all four horizontal sides carry snow, without storing or changing anything. The automatic base is
+disabled while real snowlogging is on.
 
 ## Powder snow
 

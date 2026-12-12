@@ -10,7 +10,8 @@ import net.minecraft.world.storage.WorldInfo;
 
 import com.marrybye.snowfall.Config;
 import com.marrybye.snowfall.Snowfall;
-import com.marrybye.snowfall.common.network.SnowfallNetwork;
+import com.marrybye.snowfall.common.world.SnowLegacyMigration;
+import com.marrybye.snowfall.common.world.SnowLogging;
 import com.marrybye.snowfall.common.world.SnowSupport;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -27,7 +28,12 @@ public class SnowTickHandler {
             return;
         }
         World world = event.world;
-        SnowfallNetwork.runScheduledTasks();
+        if (world.getTotalWorldTime() % 20L == 0L) {
+            SnowLegacyMigration.migrate(world);
+        }
+        if (world.getTotalWorldTime() % 200L == 0L) {
+            SnowLogging.cleanup(world);
+        }
         if (!Config.enabled || world.provider.dimensionId != 0) {
             return;
         }
