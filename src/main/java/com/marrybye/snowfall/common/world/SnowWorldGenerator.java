@@ -45,11 +45,9 @@ public class SnowWorldGenerator implements IWorldGenerator {
                 int worldZ = baseZ + z;
                 boolean snowy = SnowSupport.isSnowyBiome(world, worldX, worldZ);
 
-                if (winter && Config.snowWorldgenTopLayers) {
-                    SnowSupport.placeTopSnow(world, worldX, worldZ);
-                }
-
-                if (snowy && Config.snowWorldgenUnderTrees && SnowSupport.hasCanopy(world, worldX, worldZ)) {
+                if (winter && (Config.snowWorldgenTopLayers || Config.snowWorldgenUnderTrees)) {
+                    SnowSupport.coverColumn(world, worldX, worldZ);
+                } else if (snowy && Config.snowWorldgenUnderTrees && SnowSupport.hasCanopy(world, worldX, worldZ)) {
                     SnowSupport.accumulateColumn(world, worldX, worldZ);
                 }
 

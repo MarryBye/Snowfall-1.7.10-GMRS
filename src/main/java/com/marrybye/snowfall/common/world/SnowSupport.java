@@ -4,12 +4,14 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockFence;
 import net.minecraft.block.BlockFenceGate;
 import net.minecraft.block.material.Material;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraft.world.chunk.Chunk;
 
 import com.marrybye.snowfall.Config;
 
@@ -249,6 +251,48 @@ public final class SnowSupport {
         int top = world.getHeightValue(x, z);
         if (top > 0 && top < 256) {
             placeSnow(world, x, top, z);
+        }
+    }
+
+    /** Covers one column with a top layer and, when there is a canopy, with ground snow below it. */
+    public static void coverColumn(World world, int x, int z) {
+        if (!Config.enabled) {
+            return;
+        }
+        if (Config.snowUnderTrees && hasCanopy(world, x, z)) {
+            accumulateColumn(world, x, z);
+        } else if (Config.snowWorldgenTopLayers) {
+            placeTopSnow(world, x, z);
+        }
+    }
+
+    /** One-time sweep around players so an existing world becomes snowy when absolute winter is enabled. */
+    public static void coverLoadedChunks(World world, int radius) {
+        if (!Config.enabled || !Config.absoluteWinter) {
+            return;
+        }
+        for (EntityPlayer player : world.playerEntities) {
+            int centerX = ((int) Math.floor(player.posX)) >> 4;
+            int centerZ = ((int) Math.floor(player.posZ)) >> 4;
+            for (int chunkX = centerX - radius; chunkX <= centerX + radius; chunkX++) {
+                for (int chunkZ = centerZ - radius; chunkZ <= centerZ + radius; chunkZ++) {
+                    if (!world.getChunkProvider()
+                        .chunkExists(chunkX, chunkZ)) {
+                        continue;
+                    }
+                    Chunk chunk = world.getChunkFromChunkCoords(chunkX, chunkZ);
+                    if (chunk == null || !chunk.isTerrainPopulated) {
+                        continue;
+                    }
+                    int baseX = chunkX << 4;
+                    int baseZ = chunkZ << 4;
+                    for (int x = 0; x < 16; x++) {
+                        for (int z = 0; z < 16; z++) {
+                            coverColumn(world, baseX + x, baseZ + z);
+                        }
+                    }
+                }
+            }
         }
     }
 

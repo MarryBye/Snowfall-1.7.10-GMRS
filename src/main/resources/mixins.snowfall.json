@@ -1,19 +1,22 @@
 {
-  "required": true,
-  "minVersion": "0.8.5-GTNH",
-  "package": "com.marrybye.snowfall.mixins",
-  "refmap": "mixins.snowfall.refmap.json",
-  "target": "@env(DEFAULT)",
-  "compatibilityLevel": "JAVA_8",
-  "mixins": [
-    "MixinBiomeGenBase",
-    "MixinBlockSnow"
-  ],
-  "client": [
-    "client.MixinBlockLeaves",
-    "client.MixinEntityRenderer",
-    "client.MixinGuiContainer",
-    "client.MixinWorldChunkManager"
-  ],
-  "server": []
+    "required":  true,
+    "minVersion":  "0.8.5-GTNH",
+    "package":  "com.marrybye.snowfall.mixins",
+    "refmap":  "mixins.snowfall.refmap.json",
+    "target":  "@env(DEFAULT)",
+    "compatibilityLevel":  "JAVA_8",
+    "mixins":  [
+                   "MixinBiomeGenBase",
+                   "MixinBlockSnow"
+               ],
+    "client":  [
+                   "client.MixinBlockLeaves",
+                   "client.MixinEntityRenderer",
+                   "client.MixinGuiContainer",
+                   "client.MixinWorldChunkManager",
+                   "client.MixinRenderBlocks"
+               ],
+    "server":  [
+
+               ]
 }

@@ -3,10 +3,12 @@ package com.marrybye.snowfall;
 import net.minecraftforge.common.MinecraftForge;
 
 import com.marrybye.snowfall.common.block.ModBlocks;
+import com.marrybye.snowfall.common.handler.SnowChunkHandler;
 import com.marrybye.snowfall.common.handler.SnowTickHandler;
 import com.marrybye.snowfall.common.item.ModItems;
 import com.marrybye.snowfall.common.world.SnowWorldGenerator;
 
+import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -23,7 +25,10 @@ public class CommonProxy {
 
     public void init(FMLInitializationEvent event) {
         GameRegistry.registerWorldGenerator(new SnowWorldGenerator(), 10);
-        MinecraftForge.EVENT_BUS.register(new SnowTickHandler());
+        FMLCommonHandler.instance()
+            .bus()
+            .register(new SnowTickHandler());
+        MinecraftForge.EVENT_BUS.register(new SnowChunkHandler());
         Snowfall.LOG.info("Snowfall: snow systems registered.");
     }
 

@@ -2,10 +2,10 @@ package com.marrybye.snowfall.client;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderBlocks;
-import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.init.Blocks;
+import net.minecraft.util.IIcon;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
@@ -24,7 +24,7 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 public class SnowBaseRenderer {
 
     private static final int RADIUS = 12;
-    private RenderBlocks renderBlocks;
+    private static final double HEIGHT = 0.125D;
 
     @SubscribeEvent
     public void onRenderWorldLast(RenderWorldLastEvent event) {
@@ -36,10 +36,10 @@ public class SnowBaseRenderer {
         if (world == null || minecraft.renderViewEntity == null) {
             return;
         }
-        if (renderBlocks == null) {
-            renderBlocks = new RenderBlocks(world);
+        IIcon icon = Blocks.snow_layer.getIcon(1, 0);
+        if (icon == null) {
+            return;
         }
-        renderBlocks.blockAccess = world;
 
         int playerX = MathHelper.floor_double(minecraft.renderViewEntity.posX);
         int playerY = MathHelper.floor_double(minecraft.renderViewEntity.posY);
@@ -52,10 +52,12 @@ public class SnowBaseRenderer {
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_CULL_FACE);
         minecraft.getTextureManager()
             .bindTexture(TextureMap.locationBlocksTexture);
-        RenderHelper.disableStandardItemLighting();
 
+        Tessellator tessellator = Tessellator.instance;
+        tessellator.startDrawingQuads();
         for (int dx = -RADIUS; dx <= RADIUS; dx++) {
             for (int dz = -RADIUS; dz <= RADIUS; dz++) {
                 int x = playerX + dx;
@@ -74,15 +76,56 @@ public class SnowBaseRenderer {
                     if (!SnowSupport.shouldShowSnowBase(world, x, y, z)) {
                         continue;
                     }
-                    renderBlocks.setRenderBounds(0.0D, 0.0D, 0.0D, 1.0D, 0.125D, 1.0D);
-                    renderBlocks.renderStandardBlock(Blocks.snow_layer, x, y, z);
+                    addSnowBase(tessellator, world, icon, x, y, z);
                 }
             }
         }
+        tessellator.draw();
 
-        RenderHelper.enableStandardItemLighting();
+        GL11.glEnable(GL11.GL_CULL_FACE);
         GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glDisable(GL11.GL_BLEND);
         GL11.glPopMatrix();
+    }
+
+    private void addSnowBase(Tessellator tessellator, World world, IIcon icon, int x, int y, int z) {
+        double minU = icon.getMinU();
+        double maxU = icon.getMaxU();
+        double minV = icon.getMinV();
+        double maxV = icon.getMaxV();
+        double top = y + HEIGHT;
+
+        tessellator.setBrightness(world.getLightBrightnessForSkyBlocks(x, y + 1, z, 0));
+        tessellator.setColorOpaque_F(1.0F, 1.0F, 1.0F);
+
+        // Top
+        tessellator.addVertexWithUV(x, top, z, minU, minV);
+        tessellator.addVertexWithUV(x, top, z + 1, minU, maxV);
+        tessellator.addVertexWithUV(x + 1, top, z + 1, maxU, maxV);
+        tessellator.addVertexWithUV(x + 1, top, z, maxU, minV);
+
+        tessellator.setBrightness(world.getLightBrightnessForSkyBlocks(x, y, z, 0));
+
+        // North and south
+        tessellator.addVertexWithUV(x, top, z, minU, minV);
+        tessellator.addVertexWithUV(x + 1, top, z, maxU, minV);
+        tessellator.addVertexWithUV(x + 1, y, z, maxU, maxV);
+        tessellator.addVertexWithUV(x, y, z, minU, maxV);
+
+        tessellator.addVertexWithUV(x + 1, top, z + 1, minU, minV);
+        tessellator.addVertexWithUV(x, top, z + 1, maxU, minV);
+        tessellator.addVertexWithUV(x, y, z + 1, maxU, maxV);
+        tessellator.addVertexWithUV(x + 1, y, z + 1, minU, maxV);
+
+        // West and east
+        tessellator.addVertexWithUV(x, top, z + 1, minU, minV);
+        tessellator.addVertexWithUV(x, top, z, maxU, minV);
+        tessellator.addVertexWithUV(x, y, z, maxU, maxV);
+        tessellator.addVertexWithUV(x, y, z + 1, minU, maxV);
+
+        tessellator.addVertexWithUV(x + 1, top, z, minU, minV);
+        tessellator.addVertexWithUV(x + 1, top, z + 1, maxU, minV);
+        tessellator.addVertexWithUV(x + 1, y, z + 1, maxU, maxV);
+        tessellator.addVertexWithUV(x + 1, y, z, minU, maxV);
     }
 }
