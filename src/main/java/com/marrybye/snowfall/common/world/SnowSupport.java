@@ -73,7 +73,7 @@ public final class SnowSupport {
             return (world.getBlockMetadata(x, y, z) & 7) == 7;
         }
         AxisAlignedBB box = block.getCollisionBoundingBoxFromPool(world, x, y, z);
-        return box != null && box.maxY >= 0.999D && box.maxY <= 1.001D;
+        return box != null && box.maxY >= y + 0.999D && box.maxY <= y + 1.001D;
     }
 
     public static boolean canPlaceSnowAt(World world, int x, int y, int z) {

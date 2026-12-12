@@ -47,7 +47,7 @@ public class MixinRenderBlocksSnow {
             .getMaterial() == Material.air) {
             return;
         }
-        SnowRenderUtil.render(renderer, access, x, y, z, layers, SnowLogging.snowCapOffset(block));
+        SnowRenderUtil.render(renderer, access, x, y, z, layers);
         SnowBakedData.mark(x, y, z);
     }
 }

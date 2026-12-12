@@ -95,7 +95,7 @@ public class SnowOverlayRenderer {
                 // The chunk mesh already contains this snow with terrain lighting.
                 continue;
             }
-            SnowRenderUtil.render(world, x, y, z, layers, SnowLogging.snowCapOffset(block));
+            SnowRenderUtil.render(world, x, y, z, layers);
         }
         tessellator.draw();
 

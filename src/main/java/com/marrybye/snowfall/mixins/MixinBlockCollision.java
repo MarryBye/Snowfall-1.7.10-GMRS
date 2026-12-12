@@ -35,10 +35,8 @@ public class MixinBlockCollision {
         if (layers <= 0) {
             return;
         }
-        Block block = (Block) (Object) this;
-        double base = SnowLogging.snowCapOffset(block);
-        double height = base > 0.0D ? 0.125D : Math.min(1.0D, layers * 0.125D);
-        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(x, y + base, z, x + 1.0D, y + base + height, z + 1.0D);
+        double height = Math.min(1.0D, layers * 0.125D);
+        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(x, y, z, x + 1.0D, y + height, z + 1.0D);
         if (mask.intersectsWith(box)) {
             list.add(box);
         }

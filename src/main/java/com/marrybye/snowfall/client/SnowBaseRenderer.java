@@ -101,7 +101,7 @@ public class SnowBaseRenderer {
                     if (!SnowSupport.hasSnowAround(world, x, y, z)) {
                         continue;
                     }
-                    SnowRenderUtil.render(world, x, y, z, 1, SnowLogging.snowCapOffset(block));
+                    SnowRenderUtil.render(world, x, y, z, 1);
                 }
             }
         }
