@@ -22,7 +22,8 @@ public class MixinRenderBlocks {
         method = "renderStandardBlock",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/block/Block;colorMultiplier(Lnet/minecraft/world/IBlockAccess;III)I"))
+            target = "Lnet/minecraft/block/Block;colorMultiplier(Lnet/minecraft/world/IBlockAccess;III)I"),
+        require = 0)
     private int snowfall$leafColor(Block block, IBlockAccess world, int x, int y, int z) {
         if (block.getMaterial() == Material.leaves && SnowSupport.shouldTintLeaves(world, x, y, z)) {
             return SnowSupport.LEAF_TINT;
