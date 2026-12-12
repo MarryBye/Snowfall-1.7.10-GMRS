@@ -64,6 +64,7 @@ public class SnowBaseRenderer {
         GL11.glTranslated(-offsetX, -offsetY, -offsetZ);
 
         Tessellator tessellator = Tessellator.instance;
+        SnowShaderCompat.beginOverlay();
         tessellator.startDrawingQuads();
         for (int dx = -RADIUS; dx <= RADIUS; dx++) {
             for (int dz = -RADIUS; dz <= RADIUS; dz++) {
@@ -106,6 +107,7 @@ public class SnowBaseRenderer {
             }
         }
         tessellator.draw();
+        SnowShaderCompat.endOverlay();
 
         GL11.glTranslated(offsetX, offsetY, offsetZ);
         minecraft.entityRenderer.disableLightmap(event.partialTicks);

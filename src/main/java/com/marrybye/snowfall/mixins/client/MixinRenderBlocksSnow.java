@@ -47,7 +47,12 @@ public class MixinRenderBlocksSnow {
             .getMaterial() == Material.air) {
             return;
         }
-        SnowRenderUtil.render(renderer, access, x, y, z, layers);
+        short previous = com.marrybye.snowfall.client.SnowShaderCompat.begin();
+        try {
+            SnowRenderUtil.render(renderer, access, x, y, z, layers);
+        } finally {
+            com.marrybye.snowfall.client.SnowShaderCompat.end(previous);
+        }
         SnowBakedData.mark(x, y, z);
     }
 }

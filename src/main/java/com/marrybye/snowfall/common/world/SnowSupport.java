@@ -200,7 +200,7 @@ public final class SnowSupport {
      * are not opaque, so a multi-block snow pile has to be walked explicitly.
      */
     private static int snowTop(World world, int x, int z) {
-        int y = world.getHeightValue(x, z);
+        int y = world.getPrecipitationHeight(x, z);
         if (y <= 0 || y > 255) {
             return 0;
         }
@@ -380,7 +380,11 @@ public final class SnowSupport {
             for (int dz = -1; dz <= 1; dz++) {
                 int columnX = x + dx;
                 int columnZ = z + dz;
-                int top = world.getHeightValue(columnX, columnZ) + 1;
+                if (!world.getChunkProvider()
+                    .chunkExists(columnX >> 4, columnZ >> 4)) {
+                    continue;
+                }
+                int top = world.getPrecipitationHeight(columnX, columnZ);
                 if (top <= 0 || top > 255) {
                     continue;
                 }
@@ -418,6 +422,33 @@ public final class SnowSupport {
             return true;
         }
         return SnowLogging.getLayers(world, x, y, z) > 0;
+    }
+
+    /**
+     * Freezes the surface water and quenches the surface lava of one column while a chunk is generated or retrofitted.
+     */
+    public static void freezeColumn(World world, int x, int z) {
+        int height = world.getPrecipitationHeight(x, z);
+        if (height <= 0 || height > 255) {
+            return;
+        }
+        for (int depth = 0; depth < Math.max(1, Config.freezeWaterDepth); depth++) {
+            int y = height - 1 - depth;
+            if (y <= 0) {
+                return;
+            }
+            Block block = world.getBlock(x, y, z);
+            if (block == Blocks.water || block == Blocks.flowing_water) {
+                if (world.getBlockMetadata(x, y, z) != 0) {
+                    return;
+                }
+                world.setBlock(x, y, z, Blocks.ice, 0, 2);
+            } else if (block == Blocks.lava || block == Blocks.flowing_lava) {
+                world.setBlock(x, y, z, Blocks.obsidian, 0, 2);
+            } else {
+                return;
+            }
+        }
     }
 
     private static void freezeSurfaceWater(World world, int x, int z) {

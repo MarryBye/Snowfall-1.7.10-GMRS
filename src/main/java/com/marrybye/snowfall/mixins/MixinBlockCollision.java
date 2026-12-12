@@ -35,7 +35,12 @@ public class MixinBlockCollision {
         if (layers <= 0) {
             return;
         }
-        double height = Math.min(1.0D, layers * 0.125D);
+        // Vanilla snow uses zero collision for the first layer and n-1 eighths for the rest. The map counts layers
+        // from one, so a single layer must not add a box at all.
+        double height = Math.min(0.875D, (layers - 1) * 0.125D);
+        if (height <= 0.0D) {
+            return;
+        }
         AxisAlignedBB box = AxisAlignedBB.getBoundingBox(x, y, z, x + 1.0D, y + height, z + 1.0D);
         if (mask.intersectsWith(box)) {
             list.add(box);

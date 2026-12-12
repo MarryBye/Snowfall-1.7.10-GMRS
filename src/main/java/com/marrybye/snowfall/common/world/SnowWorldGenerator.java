@@ -47,7 +47,7 @@ public class SnowWorldGenerator implements IWorldGenerator {
                 boolean snowy = SnowSupport.isSnowyBiome(world, worldX, worldZ);
 
                 if (winter && Config.freezeWater) {
-                    freezeColumn(world, worldX, worldZ);
+                    SnowSupport.freezeColumn(world, worldX, worldZ);
                 }
 
                 if (winter && (Config.snowWorldgenTopLayers || Config.snowWorldgenUnderTrees)) {
@@ -61,34 +61,10 @@ public class SnowWorldGenerator implements IWorldGenerator {
                 }
             }
         }
-    }
 
-    /**
-     * Freezes the liquid top of a column at generation time. The top few water blocks become ice so a new absolute
-     * winter world has frozen oceans immediately, and a surface lava lake is quenched into obsidian before snow is
-     * placed on top. Only the surface is touched: underground lava and deeper water stay as they are.
-     */
-    private void freezeColumn(World world, int x, int z) {
-        int height = world.getPrecipitationHeight(x, z);
-        if (height <= 0 || height > 255) {
-            return;
-        }
-        for (int depth = 0; depth < Math.max(1, Config.freezeWaterDepth); depth++) {
-            int y = height - 1 - depth;
-            if (y <= 0) {
-                return;
-            }
-            Block block = world.getBlock(x, y, z);
-            if (block == Blocks.water || block == Blocks.flowing_water) {
-                if (world.getBlockMetadata(x, y, z) != 0) {
-                    return;
-                }
-                world.setBlock(x, y, z, Blocks.ice, 0, 2);
-            } else if (block == Blocks.lava || block == Blocks.flowing_lava) {
-                world.setBlock(x, y, z, Blocks.obsidian, 0, 2);
-            } else {
-                return;
-            }
+        if (winter) {
+            SnowChunkData.get(world)
+                .markCovered(chunkX, chunkZ);
         }
     }
 
