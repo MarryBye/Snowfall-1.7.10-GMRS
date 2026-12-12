@@ -24,6 +24,9 @@ public final class SnowLogging {
         if (block == ModBlocks.snowyPlant || block == ModBlocks.snowyFence) {
             return true;
         }
+        if (block.hasTileEntity()) {
+            return false;
+        }
         if (block instanceof BlockFence) {
             return true;
         }
@@ -32,7 +35,7 @@ public final class SnowLogging {
             || block instanceof BlockDoublePlant) {
             return false;
         }
-        if (block instanceof BlockBush) {
+        if (block instanceof BlockBush || block.getRenderType() == 1) {
             return true;
         }
         Material material = block.getMaterial();

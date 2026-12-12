@@ -95,7 +95,7 @@ public final class Config {
             absoluteWinter,
             "Snow and snowfall in every overworld biome. Biomes keep their identity.");
         forceWinterWeather = configuration.getBoolean(
-            "forceWinterWeather",
+            "keepSnowWeather",
             GENERAL,
             forceWinterWeather,
             "Keep rain/snow weather active while absolute winter is enabled. Off: weather cycles normally.");
@@ -217,7 +217,7 @@ public final class Config {
             .set(enabled);
         configuration.get(GENERAL, "absoluteWinter", false, "Snow in every overworld biome.")
             .set(absoluteWinter);
-        configuration.get(GENERAL, "forceWinterWeather", false, "Keep snow weather active in absolute winter.")
+        configuration.get(GENERAL, "keepSnowWeather", false, "Keep snow weather active in absolute winter.")
             .set(forceWinterWeather);
         configuration.get(GENERAL, "snowyLeaves", true, "White leaves in snowy biomes.")
             .set(snowyLeaves);
