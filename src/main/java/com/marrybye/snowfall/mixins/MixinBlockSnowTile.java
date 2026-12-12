@@ -19,7 +19,7 @@ import com.marrybye.snowfall.common.world.SnowLogging;
 @Mixin(Block.class)
 public class MixinBlockSnowTile {
 
-    @Inject(method = "hasTileEntity", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "hasTileEntity(I)Z", at = @At("HEAD"), cancellable = true, remap = false)
     private void snowfall$hasTileEntity(int metadata, CallbackInfoReturnable<Boolean> cir) {
         if (SnowLogging.isSnowloggable((Block) (Object) this)) {
             cir.setReturnValue(true);
