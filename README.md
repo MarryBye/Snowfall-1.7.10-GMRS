@@ -4,7 +4,8 @@ Winter for Minecraft 1.7.10 on the GT New Horizons stack. Snow builds up in laye
 sits on leaves, and turns leaves white in cold biomes. Flowers, grass and fences become snow-covered blocks, so snow
 can occupy the same block as in Snow Real Magic. Every screen gets falling snow and a small snow bank that grows while
 the screen stays open. Powder snow and its bucket from the modern game generate in snowy biomes. Everything is
-configurable in game, including absolute winter for the whole overworld.
+configurable in game, including absolute winter for the whole overworld. Absolute winter starts with snow already on
+the terrain, but the weather still cycles normally unless `Force Snow Weather` is enabled.
 
 ## Requirements
 
