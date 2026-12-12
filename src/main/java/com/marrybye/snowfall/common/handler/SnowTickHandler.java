@@ -1,15 +1,10 @@
 package com.marrybye.snowfall.common.handler;
 
-import java.util.Collections;
-import java.util.Set;
-import java.util.WeakHashMap;
-
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldInfo;
 
 import com.marrybye.snowfall.Config;
-import com.marrybye.snowfall.Snowfall;
 import com.marrybye.snowfall.common.world.SnowLegacyMigration;
 import com.marrybye.snowfall.common.world.SnowLogging;
 import com.marrybye.snowfall.common.world.SnowSupport;
@@ -19,8 +14,6 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 
 /** Server-side accumulation and weather driver. */
 public class SnowTickHandler {
-
-    private static final Set<World> SWEPT_WORLDS = Collections.newSetFromMap(new WeakHashMap<World, Boolean>());
 
     @SubscribeEvent
     public void onWorldTick(TickEvent.WorldTickEvent event) {
@@ -47,14 +40,6 @@ public class SnowTickHandler {
             if (info.isThundering()) {
                 info.setThundering(false);
             }
-        }
-
-        if (!Config.absoluteWinter) {
-            SWEPT_WORLDS.clear();
-        } else if (!SWEPT_WORLDS.contains(world) && !world.playerEntities.isEmpty()) {
-            SnowSupport.coverLoadedChunks(world, 8);
-            SWEPT_WORLDS.add(world);
-            Snowfall.LOG.info("Snowfall: covered loaded chunks for absolute winter.");
         }
 
         if (!Config.snowAccumulation) {

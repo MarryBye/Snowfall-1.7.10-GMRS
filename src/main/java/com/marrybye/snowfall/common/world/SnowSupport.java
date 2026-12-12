@@ -4,14 +4,12 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockDoublePlant;
 import net.minecraft.block.material.Material;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.minecraft.world.chunk.Chunk;
 
 import com.marrybye.snowfall.Config;
 
@@ -46,16 +44,13 @@ public final class SnowSupport {
         return biome.getEnableSnow() || biome.getFloatTemperature(x, 64, z) <= 0.15F;
     }
 
-    /**
-     * True when snow should fall at this column right now. Absolute winter counts as snowfall even while the weather
-     * is clear so that accumulation, leaf tint and plant tint stay consistent with the winter state.
-     */
+    /** True when snow is falling at this column right now. Absolute winter only changes rain into snow. */
     public static boolean isSnowingAt(World world, int x, int z) {
         if (!Config.enabled) {
             return false;
         }
         if (isAbsoluteWinter(world)) {
-            return true;
+            return world.isRaining();
         }
         return world.isRaining() && world.provider.dimensionId == 0 && isSnowyBiome(world, x, z);
     }
@@ -165,6 +160,23 @@ public final class SnowSupport {
                     placeSnow(world, x, y, z);
                     break;
                 }
+                continue;
+            }
+
+            // Without a canopy there is nothing below the first solid block that could receive snow. Stop there so a
+            // frozen ocean or a closed roof does not make the accumulator scan down to bedrock. Snowloggable blocks are
+            // skipped so the lower half of a double plant or door is still reached.
+            if (!canopy) {
+                if (!SnowLogging.isSnowloggable(block)) {
+                    break;
+                }
+            } else {
+                Material material = block.getMaterial();
+                if (material != Material.leaves && material != Material.wood
+                    && material != Material.plants
+                    && material != Material.vine) {
+                    break;
+                }
             }
         }
 
@@ -235,22 +247,21 @@ public final class SnowSupport {
         }
     }
 
-    /** True when a leaf block is covered by snow or snow is falling on an exposed canopy. */
+    /** True when a leaf block is covered by snow or sits in a snowy biome. */
     public static boolean shouldTintLeaves(IBlockAccess access, World weatherWorld, int x, int y, int z) {
         if (!Config.enabled || !Config.snowyLeaves) {
             return false;
         }
-        int state = columnSnowState(access, x, y, z);
-        if (state == COLUMN_SNOW) {
-            return true;
-        }
-        return state == COLUMN_OPEN && weatherWorld != null && isSnowingAt(weatherWorld, x, z);
+        return isSnowyAt(access, weatherWorld, x, z) || columnSnowState(access, x, y, z) == COLUMN_SNOW;
     }
 
-    /** True when a plant carries a snowlog layer or is exposed to snowfall. */
+    /** True when a plant carries a snowlog layer, has snow above it or sits in a snowy biome. */
     public static boolean shouldTintPlants(IBlockAccess access, World weatherWorld, int x, int y, int z) {
         if (!Config.enabled || !Config.snowyPlants) {
             return false;
+        }
+        if (isSnowyAt(access, weatherWorld, x, z)) {
+            return true;
         }
         if (SnowLogging.getLayers(access, x, y, z) > 0) {
             return true;
@@ -261,11 +272,14 @@ public final class SnowSupport {
             && SnowLogging.getLayers(access, x, y - 1, z) > 0) {
             return true;
         }
-        int state = columnSnowState(access, x, y, z);
-        if (state == COLUMN_SNOW) {
+        return columnSnowState(access, x, y, z) == COLUMN_SNOW;
+    }
+
+    private static boolean isSnowyAt(IBlockAccess access, World weatherWorld, int x, int z) {
+        if (weatherWorld != null && isAbsoluteWinter(weatherWorld)) {
             return true;
         }
-        return state == COLUMN_OPEN && weatherWorld != null && isSnowingAt(weatherWorld, x, z);
+        return isSnowyBiome(access, x, z);
     }
 
     /**
@@ -339,36 +353,6 @@ public final class SnowSupport {
             return true;
         }
         return SnowLogging.getLayers(world, x, y, z) > 0;
-    }
-
-    /** One-time sweep around players so an existing world becomes snowy when absolute winter is enabled. */
-    public static void coverLoadedChunks(World world, int radius) {
-        if (!Config.enabled || !Config.absoluteWinter) {
-            return;
-        }
-        for (EntityPlayer player : world.playerEntities) {
-            int centerX = ((int) Math.floor(player.posX)) >> 4;
-            int centerZ = ((int) Math.floor(player.posZ)) >> 4;
-            for (int chunkX = centerX - radius; chunkX <= centerX + radius; chunkX++) {
-                for (int chunkZ = centerZ - radius; chunkZ <= centerZ + radius; chunkZ++) {
-                    if (!world.getChunkProvider()
-                        .chunkExists(chunkX, chunkZ)) {
-                        continue;
-                    }
-                    Chunk chunk = world.getChunkFromChunkCoords(chunkX, chunkZ);
-                    if (chunk == null || !chunk.isTerrainPopulated) {
-                        continue;
-                    }
-                    int baseX = chunkX << 4;
-                    int baseZ = chunkZ << 4;
-                    for (int x = 0; x < 16; x++) {
-                        for (int z = 0; z < 16; z++) {
-                            coverColumn(world, baseX + x, baseZ + z);
-                        }
-                    }
-                }
-            }
-        }
     }
 
     private static void freezeSurfaceWater(World world, int x, int z) {

@@ -1,15 +1,15 @@
 # Snowfall
 
 Winter for Minecraft 1.7.10 on the GT New Horizons stack. Snow builds up in layers, covers the ground under trees,
-sits on leaves, and tints leaves, tall grass and flowers while snow rests on them or falls. Flowers, grass, fences,
-fence gates, walls, glass panes, iron bars, doors, anvils and chests are snowlogged like in Snow Real Magic: the
-original block stays in the world and a diggable visual snow layer sits on top of it. Sneak-right-click with a shovel
-to remove one layer and collect snowballs. Chests and other blocks with tile entities get a decorative snow base when
-all four sides are covered in snow. Every screen gets
-falling snow and a small snow bank that grows while the screen stays open. Powder snow and its bucket from the modern
-game generate in snowy biomes. Everything is configurable in game, including absolute winter for the whole overworld.
-Absolute winter starts with snow already on the terrain and keeps accumulating snow; the weather still cycles normally
-unless `Force Snow Weather` is enabled.
+sits on leaves, and tints leaves, tall grass and flowers in snowy biomes or while snow rests on them or falls. Flowers,
+grass, fences, fence gates, walls, glass panes, iron bars, doors, anvils and chests are snowlogged like in Snow Real
+Magic: the original block stays in the world and a diggable visual snow layer sits on top of it. Sneak-right-click with
+a shovel to remove one layer and collect snowballs. Chests and other blocks with tile entities get a decorative snow
+base when all four sides are covered in snow. Every screen gets falling snow and a small snow bank that grows while the
+screen stays open. Powder snow and its bucket from the modern game generate in snowy biomes. Everything is configurable
+in game, including absolute winter for the whole overworld. A world created with absolute winter starts with frozen
+surface water, quenched surface lava and snow everywhere; afterwards snow accumulates only while it is snowing. The
+weather still cycles normally unless `Force Snow Weather` is enabled.
 
 ## Requirements
 

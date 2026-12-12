@@ -25,9 +25,9 @@ public final class Config {
     public static boolean absoluteWinter = false;
     /** Keep rain/snow weather active while absolute winter is enabled. Off by default: weather cycles normally. */
     public static boolean forceWinterWeather = false;
-    /** Tint leaves white while they carry snow or snow falls on them. */
+    /** Tint leaves white in snowy biomes, under snow and while it snows. */
     public static boolean snowyLeaves = true;
-    /** Tint flowers and tall grass white while they carry snow or snow falls on them. */
+    /** Tint flowers and tall grass white in snowy biomes, under snow and while it snows. */
     public static boolean snowyPlants = true;
 
     // Accumulation
@@ -97,7 +97,7 @@ public final class Config {
             "absoluteWinter",
             GENERAL,
             absoluteWinter,
-            "Snow and snowfall in every overworld biome. Biomes keep their identity.");
+            "Snow and snowfall in every overworld biome. Enable before creating a world; generated chunks are frozen and snowy.");
         forceWinterWeather = configuration.getBoolean(
             "keepSnowWeather",
             GENERAL,
@@ -107,12 +107,12 @@ public final class Config {
             "snowyLeaves",
             GENERAL,
             snowyLeaves,
-            "Tint leaves white while they carry snow or snow falls on them.");
+            "Tint leaves white in snowy biomes, under snow and while it snows.");
         snowyPlants = configuration.getBoolean(
             "snowyPlants",
             GENERAL,
             snowyPlants,
-            "Tint flowers and tall grass white while they carry snow or snow falls on them.");
+            "Tint flowers and tall grass white in snowy biomes, under snow and while it snows.");
 
         snowAccumulation = configuration
             .getBoolean("snowAccumulation", SNOW, snowAccumulation, "Let snow layers build up during snowfall.");
@@ -222,7 +222,8 @@ public final class Config {
 
         configuration.get(GENERAL, "enabled", true, "Master switch for Snowfall.")
             .set(enabled);
-        configuration.get(GENERAL, "absoluteWinter", false, "Snow in every overworld biome.")
+        configuration
+            .get(GENERAL, "absoluteWinter", false, "Snow in every overworld biome; applies to generated chunks.")
             .set(absoluteWinter);
         configuration.get(GENERAL, "keepSnowWeather", false, "Keep snow weather active in absolute winter.")
             .set(forceWinterWeather);

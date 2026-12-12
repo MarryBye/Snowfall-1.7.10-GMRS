@@ -15,8 +15,9 @@ import com.marrybye.snowfall.common.block.ModBlocks;
 import cpw.mods.fml.common.IWorldGenerator;
 
 /**
- * Adds snow under trees, the absolute-winter top layer and powder snow patches to newly generated overworld chunks.
- * The powder snow thresholds mirror the 26.4 powder_snow_surface and powder_snow_under_surface material rules.
+ * Applies absolute winter while a chunk is generated: freezes surface water, quenches surface lava, adds the top snow
+ * layer and the snow under tree canopies. Normal worlds only get the under-tree snow in snowy biomes and the powder
+ * snow patches. The powder snow thresholds mirror the 26.4 powder_snow_surface and powder_snow_under_surface rules.
  */
 public class SnowWorldGenerator implements IWorldGenerator {
 
@@ -45,6 +46,10 @@ public class SnowWorldGenerator implements IWorldGenerator {
                 int worldZ = baseZ + z;
                 boolean snowy = SnowSupport.isSnowyBiome(world, worldX, worldZ);
 
+                if (winter) {
+                    freezeColumn(world, worldX, worldZ);
+                }
+
                 if (winter && (Config.snowWorldgenTopLayers || Config.snowWorldgenUnderTrees)) {
                     SnowSupport.coverColumn(world, worldX, worldZ);
                 } else if (snowy && Config.snowWorldgenUnderTrees && SnowSupport.hasCanopy(world, worldX, worldZ)) {
@@ -54,6 +59,35 @@ public class SnowWorldGenerator implements IWorldGenerator {
                 if (snowy && Config.powderSnowWorldgen) {
                     placePowderSnow(world, worldX, worldZ);
                 }
+            }
+        }
+    }
+
+    /**
+     * Freezes the liquid top of a column at generation time. The top few water blocks become ice so a new absolute
+     * winter world has frozen oceans immediately, and a surface lava lake is quenched into obsidian before snow is
+     * placed on top. Only the surface is touched: underground lava and deeper water stay as they are.
+     */
+    private void freezeColumn(World world, int x, int z) {
+        int height = world.getPrecipitationHeight(x, z);
+        if (height <= 0 || height > 255) {
+            return;
+        }
+        for (int depth = 0; depth < 4; depth++) {
+            int y = height - 1 - depth;
+            if (y <= 0) {
+                return;
+            }
+            Block block = world.getBlock(x, y, z);
+            if (block == Blocks.water || block == Blocks.flowing_water) {
+                if (world.getBlockMetadata(x, y, z) != 0) {
+                    return;
+                }
+                world.setBlock(x, y, z, Blocks.ice, 0, 2);
+            } else if (block == Blocks.lava || block == Blocks.flowing_lava) {
+                world.setBlock(x, y, z, Blocks.obsidian, 0, 2);
+            } else {
+                return;
             }
         }
     }
