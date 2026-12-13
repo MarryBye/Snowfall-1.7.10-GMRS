@@ -28,7 +28,7 @@ public class CommonProxy {
     }
 
     public void init(FMLInitializationEvent event) {
-        GameRegistry.registerWorldGenerator(new SnowWorldGenerator(), 1000);
+        GameRegistry.registerWorldGenerator(new SnowWorldGenerator(), 10000);
         FMLCommonHandler.instance()
             .bus()
             .register(new SnowTickHandler());

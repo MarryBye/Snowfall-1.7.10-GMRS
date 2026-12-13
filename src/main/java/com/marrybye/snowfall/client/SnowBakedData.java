@@ -7,18 +7,27 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.marrybye.snowfall.common.world.SnowLogging;
 
 /**
- * Positions whose fake snow has already been baked into a chunk mesh. The per-frame overlay only draws positions that
- * are not baked yet, so snow is visible immediately and switches to the correctly lit terrain geometry as soon as the
- * chunk is rebuilt.
+ * Tracks which snowlogged positions are already baked into a chunk mesh versus still awaiting a chunk rebuild. The
+ * per-frame overlay only iterates {@link #unbakedEntries()}, which is empty in steady state.
  */
 public final class SnowBakedData {
 
     private static final Set<Long> BAKED = ConcurrentHashMap.newKeySet();
+    private static final Set<Long> UNBAKED = ConcurrentHashMap.newKeySet();
 
     private SnowBakedData() {}
 
     public static void mark(int x, int y, int z) {
-        BAKED.add(SnowLogging.key(x, y, z));
+        long key = SnowLogging.key(x, y, z);
+        BAKED.add(key);
+        UNBAKED.remove(key);
+    }
+
+    public static void markUnbaked(int x, int y, int z) {
+        long key = SnowLogging.key(x, y, z);
+        if (!BAKED.contains(key)) {
+            UNBAKED.add(key);
+        }
     }
 
     public static boolean isBaked(int x, int y, int z) {
@@ -26,11 +35,32 @@ public final class SnowBakedData {
     }
 
     public static void invalidate(int x, int y, int z) {
-        BAKED.remove(SnowLogging.key(x, y, z));
+        long key = SnowLogging.key(x, y, z);
+        BAKED.remove(key);
+        if (com.marrybye.snowfall.common.world.SnowClientData.get(x, y, z) > 0) {
+            UNBAKED.add(key);
+        } else {
+            UNBAKED.remove(key);
+        }
+    }
+
+    public static void clearPosition(int x, int y, int z) {
+        long key = SnowLogging.key(x, y, z);
+        BAKED.remove(key);
+        UNBAKED.remove(key);
+    }
+
+    public static Set<Long> unbakedEntries() {
+        return UNBAKED;
     }
 
     public static void clearChunk(int chunkX, int chunkZ) {
-        Iterator<Long> iterator = BAKED.iterator();
+        clearChunkFromSet(BAKED, chunkX, chunkZ);
+        clearChunkFromSet(UNBAKED, chunkX, chunkZ);
+    }
+
+    private static void clearChunkFromSet(Set<Long> set, int chunkX, int chunkZ) {
+        Iterator<Long> iterator = set.iterator();
         while (iterator.hasNext()) {
             long key = iterator.next();
             if ((SnowLogging.xFromKey(key) >> 4) == chunkX && (SnowLogging.zFromKey(key) >> 4) == chunkZ) {
@@ -41,5 +71,6 @@ public final class SnowBakedData {
 
     public static void clear() {
         BAKED.clear();
+        UNBAKED.clear();
     }
 }

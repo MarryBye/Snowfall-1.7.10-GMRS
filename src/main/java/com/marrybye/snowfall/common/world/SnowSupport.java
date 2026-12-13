@@ -12,6 +12,7 @@ import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraftforge.common.BiomeDictionary;
 
 import com.marrybye.snowfall.Config;
 
@@ -36,6 +37,17 @@ public final class SnowSupport {
     }
 
     public static boolean isSnowyBiome(IBlockAccess world, int x, int z) {
+        int y = 64;
+        if (world instanceof World) {
+            int top = ((World) world).getPrecipitationHeight(x, z);
+            if (top > 0 && top <= 255) {
+                y = top;
+            }
+        }
+        return isSnowyBiome(world, x, y, z);
+    }
+
+    public static boolean isSnowyBiome(IBlockAccess world, int x, int y, int z) {
         if (!Config.enabled) {
             return false;
         }
@@ -43,7 +55,30 @@ public final class SnowSupport {
             return true;
         }
         BiomeGenBase biome = world.getBiomeGenForCoords(x, z);
-        return biome.getEnableSnow() || biome.getFloatTemperature(x, 64, z) <= 0.15F;
+        if (biome == null) {
+            return false;
+        }
+        if (biome.getEnableSnow() || biome.getFloatTemperature(x, y, z) <= 0.15F) {
+            return true;
+        }
+        if (BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.SNOWY)) {
+            return true;
+        }
+        // Some modded cold biomes (e.g. RWG Ice River) place snow during generation without setting enableSnow or
+        // dropping temperature below 0.15F. Treat explicitly icy/frozen cold biomes as snowy so their snow does not
+        // melt.
+        if (biome.temperature <= 0.35F && biome.biomeName != null) {
+            String name = biome.biomeName.toLowerCase(java.util.Locale.ROOT);
+            if (name.contains("ice") || name.contains("frozen")
+                || name.contains("snow")
+                || name.contains("glacier")
+                || name.contains("tundra")
+                || name.contains("arctic")
+                || name.contains("polar")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** True when snow is falling at this column right now. Absolute winter only changes rain into snow. */
@@ -54,7 +89,20 @@ public final class SnowSupport {
         if (isAbsoluteWinter(world)) {
             return world.isRaining();
         }
-        return world.isRaining() && world.provider.dimensionId == 0 && isSnowyBiome(world, x, z);
+        if (!world.isRaining() || world.provider.dimensionId != 0) {
+            return false;
+        }
+        int top = snowTop(world, x, z);
+        int y = top > 0 ? top : 64;
+        return isSnowyBiome(world, x, y, z);
+    }
+
+    public static boolean isLeafBlock(IBlockAccess world, int x, int y, int z, Block block) {
+        return block != null && (block.getMaterial() == Material.leaves || block.isLeaves(world, x, y, z));
+    }
+
+    public static boolean isWoodBlock(IBlockAccess world, int x, int y, int z, Block block) {
+        return block != null && (block.getMaterial() == Material.wood || block.isWood(world, x, y, z));
     }
 
     /**
@@ -66,7 +114,7 @@ public final class SnowSupport {
         if (block == Blocks.ice || block == Blocks.packed_ice) {
             return false;
         }
-        if (block.getMaterial() == Material.leaves) {
+        if (isLeafBlock(world, x, y, z, block)) {
             return true;
         }
         if (block == Blocks.snow_layer) {
@@ -155,7 +203,7 @@ public final class SnowSupport {
                     }
                     continue;
                 }
-                boolean leaves = below.getMaterial() == Material.leaves || snowRestsOnLeaves(world, x, y, z);
+                boolean leaves = isLeafBlock(world, x, y - 1, z, below) || snowRestsOnLeaves(world, x, y, z);
                 if (leaves) {
                     if (Config.snowOnLeaves) {
                         raiseSnow(world, x, y, z);
@@ -163,7 +211,7 @@ public final class SnowSupport {
                 } else if (!canopy) {
                     raiseSnow(world, x, y, z);
                     break;
-                } else if (!placedGround && below.getMaterial() != Material.wood) {
+                } else if (!placedGround && !isWoodBlock(world, x, y - 1, z, below)) {
                     placedGround = true;
                     raiseSnow(world, x, y, z);
                     break;
@@ -177,7 +225,7 @@ public final class SnowSupport {
                 }
                 boolean leafStack = (below == Blocks.snow_layer || below == Blocks.snow)
                     && snowRestsOnLeaves(world, x, y - 1, z);
-                boolean leaves = below.getMaterial() == Material.leaves;
+                boolean leaves = isLeafBlock(world, x, y - 1, z, below);
                 if (leaves || leafStack) {
                     if (Config.snowOnLeaves && leafPlacements < 2
                         && canAddSnowBlock(world, x, y, z, existingSnowBlocks)) {
@@ -190,7 +238,7 @@ public final class SnowSupport {
                     }
                     placeSnow(world, x, y, z);
                     break;
-                } else if (!placedGround && below.getMaterial() != Material.wood) {
+                } else if (!placedGround && !isWoodBlock(world, x, y - 1, z, below)) {
                     if (!canAddSnowBlock(world, x, y, z, existingSnowBlocks)) {
                         placedGround = true;
                         break;
@@ -211,9 +259,10 @@ public final class SnowSupport {
                 }
             } else {
                 Material material = block.getMaterial();
-                if (material != Material.leaves && material != Material.wood
+                if (!isLeafBlock(world, x, y, z, block) && !isWoodBlock(world, x, y, z, block)
                     && material != Material.plants
-                    && material != Material.vine) {
+                    && material != Material.vine
+                    && !SnowLogging.isSnowloggable(block)) {
                     break;
                 }
             }
@@ -265,7 +314,7 @@ public final class SnowSupport {
             if (block == Blocks.snow_layer || block == Blocks.snow) {
                 continue;
             }
-            return block.getMaterial() == Material.leaves;
+            return isLeafBlock(world, x, y, z, block);
         }
         return false;
     }
@@ -316,7 +365,7 @@ public final class SnowSupport {
         for (int y = top; y >= floor; y--) {
             int snowlogged = SnowLogging.getLayers(world, x, y, z);
             if (snowlogged > 0) {
-                boolean warm = !isSnowyBiome(world, x, z);
+                boolean warm = !isSnowyBiome(world, x, y, z);
                 boolean bright = world.getSavedLightValue(EnumSkyBlock.Block, x, y, z) > 11;
                 if (warm || bright) {
                     SnowLogging.removeLayer(world, x, y, z);
@@ -326,7 +375,7 @@ public final class SnowSupport {
             if (world.getBlock(x, y, z) != Blocks.snow_layer) {
                 continue;
             }
-            boolean warm = !isSnowyBiome(world, x, z);
+            boolean warm = !isSnowyBiome(world, x, y, z);
             boolean bright = world.getSavedLightValue(EnumSkyBlock.Block, x, y, z) > 11;
             if (warm || bright) {
                 int meta = world.getBlockMetadata(x, y, z);
@@ -346,7 +395,7 @@ public final class SnowSupport {
         if (!Config.enabled || !Config.snowyLeaves) {
             return false;
         }
-        return isSnowyAt(access, weatherWorld, x, z) || columnSnowState(access, x, y, z) == COLUMN_SNOW;
+        return isSnowyAt(access, weatherWorld, x, y, z) || columnSnowState(access, x, y, z) == COLUMN_SNOW;
     }
 
     /** True when a plant carries a snowlog layer, has snow above it or sits in a snowy biome. */
@@ -354,7 +403,7 @@ public final class SnowSupport {
         if (!Config.enabled || !Config.snowyPlants) {
             return false;
         }
-        if (isSnowyAt(access, weatherWorld, x, z)) {
+        if (isSnowyAt(access, weatherWorld, x, y, z)) {
             return true;
         }
         if (SnowLogging.getLayers(access, x, y, z) > 0) {
@@ -369,11 +418,11 @@ public final class SnowSupport {
         return columnSnowState(access, x, y, z) == COLUMN_SNOW;
     }
 
-    private static boolean isSnowyAt(IBlockAccess access, World weatherWorld, int x, int z) {
+    private static boolean isSnowyAt(IBlockAccess access, World weatherWorld, int x, int y, int z) {
         if (weatherWorld != null && isAbsoluteWinter(weatherWorld)) {
             return true;
         }
-        return isSnowyBiome(access, x, z);
+        return isSnowyBiome(access, x, y, z);
     }
 
     /**
@@ -388,7 +437,7 @@ public final class SnowSupport {
                 return COLUMN_SNOW;
             }
             Material material = block.getMaterial();
-            if (material == Material.air || material == Material.leaves
+            if (material == Material.air || isLeafBlock(access, x, yy, z, block)
                 || material == Material.plants
                 || material == Material.vine) {
                 continue;
@@ -413,13 +462,14 @@ public final class SnowSupport {
                     .chunkExists(columnX >> 4, columnZ >> 4)) {
                     continue;
                 }
-                int top = world.getPrecipitationHeight(columnX, columnZ);
+                int top = Math
+                    .max(world.getPrecipitationHeight(columnX, columnZ), world.getHeightValue(columnX, columnZ));
                 if (top <= 0 || top > 255) {
                     continue;
                 }
                 for (int y = top; y >= floor; y--) {
-                    if (world.getBlock(columnX, y, columnZ)
-                        .getMaterial() == Material.leaves) {
+                    Block block = world.getBlock(columnX, y, columnZ);
+                    if (isLeafBlock(world, columnX, y, columnZ, block)) {
                         return true;
                     }
                 }

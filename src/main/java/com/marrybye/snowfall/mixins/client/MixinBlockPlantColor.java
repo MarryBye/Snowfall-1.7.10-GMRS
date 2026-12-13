@@ -1,7 +1,12 @@
 package com.marrybye.snowfall.mixins.client;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockBush;
+import net.minecraft.block.BlockCrops;
 import net.minecraft.block.BlockFlower;
+import net.minecraft.block.BlockNetherWart;
+import net.minecraft.block.BlockStem;
+import net.minecraft.block.material.Material;
 import net.minecraft.world.IBlockAccess;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,19 +18,26 @@ import com.marrybye.snowfall.client.SnowClientWorld;
 import com.marrybye.snowfall.common.world.SnowSupport;
 
 /**
- * Flowers inherit the plain white block colour, so their tint has to be injected on Block itself. The pale tint only
- * dims and cools the vanilla flower texture; the snow layer above the flower is drawn separately.
+ * Flowers and modded plants inherit the plain white block colour, so their tint has to be injected on Block itself.
+ * The pale tint only dims and cools the texture; the snow layer above the plant is drawn separately.
  */
 @Mixin(Block.class)
 public class MixinBlockPlantColor {
 
     @Inject(method = "colorMultiplier", at = @At("HEAD"), cancellable = true)
-    private void snowfall$flowerColor(IBlockAccess world, int x, int y, int z, CallbackInfoReturnable<Integer> cir) {
-        if (!((Object) this instanceof BlockFlower)) {
+    private void snowfall$plantColor(IBlockAccess world, int x, int y, int z, CallbackInfoReturnable<Integer> cir) {
+        Block self = (Block) (Object) this;
+        if (self instanceof BlockCrops || self instanceof BlockStem || self instanceof BlockNetherWart) {
+            return;
+        }
+        boolean isFlower = self instanceof BlockFlower;
+        boolean isPlant = isFlower || self instanceof BlockBush
+            || ((self.getMaterial() == Material.plants || self.getMaterial() == Material.vine) && !self.isOpaqueCube());
+        if (!isPlant) {
             return;
         }
         if (SnowSupport.shouldTintPlants(world, SnowClientWorld.resolve(world), x, y, z)) {
-            cir.setReturnValue(SnowSupport.FLOWER_TINT);
+            cir.setReturnValue(isFlower ? SnowSupport.FLOWER_TINT : SnowSupport.PLANT_TINT);
         }
     }
 }

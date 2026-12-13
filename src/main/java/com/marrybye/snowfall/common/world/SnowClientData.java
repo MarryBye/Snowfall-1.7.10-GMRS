@@ -1,48 +1,66 @@
 package com.marrybye.snowfall.common.world;
 
-import java.util.Iterator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Client-side mirror of the visual snow map. It is filled by chunk watchers and single-layer updates. */
+import com.marrybye.snowfall.client.SnowBakedData;
+
+/**
+ * Client-side mirror of the visual snow map, indexed by chunk for O(1) chunk unloads. Chunk rendering reads this from
+ * Angelica's worker threads, so all maps are concurrent.
+ */
 public final class SnowClientData {
 
-    // Chunk rendering can read this from Angelica's worker threads, so it must be safe for concurrent access.
-    private static final Map<Long, Integer> LAYERS = new ConcurrentHashMap<Long, Integer>();
+    private static final Map<Long, Map<Long, Integer>> BY_CHUNK = new ConcurrentHashMap<Long, Map<Long, Integer>>();
 
     private SnowClientData() {}
 
     public static int get(int x, int y, int z) {
-        Integer value = LAYERS.get(SnowLogging.key(x, y, z));
+        Map<Long, Integer> chunk = BY_CHUNK.get(SnowLogging.chunkKey(x >> 4, z >> 4));
+        if (chunk == null) {
+            return 0;
+        }
+        Integer value = chunk.get(SnowLogging.key(x, y, z));
         return value == null ? 0 : value;
     }
 
     public static void set(int x, int y, int z, int layers) {
+        long cKey = SnowLogging.chunkKey(x >> 4, z >> 4);
+        long bKey = SnowLogging.key(x, y, z);
         if (layers <= 0) {
-            LAYERS.remove(SnowLogging.key(x, y, z));
+            Map<Long, Integer> chunk = BY_CHUNK.get(cKey);
+            if (chunk != null) {
+                chunk.remove(bKey);
+                if (chunk.isEmpty()) {
+                    BY_CHUNK.remove(cKey);
+                }
+            }
+            SnowBakedData.clearPosition(x, y, z);
         } else {
-            LAYERS.put(SnowLogging.key(x, y, z), layers);
+            Map<Long, Integer> chunk = BY_CHUNK.get(cKey);
+            if (chunk == null) {
+                chunk = new ConcurrentHashMap<Long, Integer>();
+                Map<Long, Integer> existing = BY_CHUNK.putIfAbsent(cKey, chunk);
+                if (existing != null) {
+                    chunk = existing;
+                }
+            }
+            chunk.put(bKey, layers);
+            SnowBakedData.markUnbaked(x, y, z);
         }
     }
 
     public static void clear() {
-        LAYERS.clear();
+        BY_CHUNK.clear();
+        SnowBakedData.clear();
     }
 
     public static void clearChunk(int chunkX, int chunkZ) {
-        Iterator<Long> iterator = LAYERS.keySet()
-            .iterator();
-        while (iterator.hasNext()) {
-            long key = iterator.next();
-            int x = SnowLogging.xFromKey(key);
-            int z = SnowLogging.zFromKey(key);
-            if ((x >> 4) == chunkX && (z >> 4) == chunkZ) {
-                iterator.remove();
-            }
-        }
+        BY_CHUNK.remove(SnowLogging.chunkKey(chunkX, chunkZ));
+        SnowBakedData.clearChunk(chunkX, chunkZ);
     }
 
-    public static Map<Long, Integer> entries() {
-        return LAYERS;
+    public static boolean isEmpty() {
+        return BY_CHUNK.isEmpty();
     }
 }

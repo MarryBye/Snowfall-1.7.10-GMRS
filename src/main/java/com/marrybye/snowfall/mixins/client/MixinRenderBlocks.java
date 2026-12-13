@@ -1,6 +1,11 @@
 package com.marrybye.snowfall.mixins.client;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockBush;
+import net.minecraft.block.BlockCrops;
+import net.minecraft.block.BlockFlower;
+import net.minecraft.block.BlockNetherWart;
+import net.minecraft.block.BlockStem;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.world.IBlockAccess;
@@ -13,8 +18,8 @@ import com.marrybye.snowfall.client.SnowClientWorld;
 import com.marrybye.snowfall.common.world.SnowSupport;
 
 /**
- * Covers renderers that do not go through BlockLeaves#colorMultiplier directly. Leaves rendered as a standard block
- * receive the snow tint here as well.
+ * Covers renderers and modded blocks that override {@code colorMultiplier} without calling super. Leaves rendered as
+ * standard blocks and plants rendered as crossed squares receive the frost tint here as well.
  */
 @Mixin(RenderBlocks.class)
 public class MixinRenderBlocks {
@@ -26,9 +31,28 @@ public class MixinRenderBlocks {
             target = "Lnet/minecraft/block/Block;colorMultiplier(Lnet/minecraft/world/IBlockAccess;III)I"),
         require = 0)
     private int snowfall$leafColor(Block block, IBlockAccess world, int x, int y, int z) {
-        if (block.getMaterial() == Material.leaves) {
+        if (SnowSupport.isLeafBlock(world, x, y, z, block)) {
             if (SnowSupport.shouldTintLeaves(world, SnowClientWorld.resolve(world), x, y, z)) {
                 return SnowSupport.LEAF_TINT;
+            }
+        }
+        return block.colorMultiplier(world, x, y, z);
+    }
+
+    @Redirect(
+        method = "renderCrossedSquares",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/block/Block;colorMultiplier(Lnet/minecraft/world/IBlockAccess;III)I"),
+        require = 0)
+    private int snowfall$plantColor(Block block, IBlockAccess world, int x, int y, int z) {
+        if (!(block instanceof BlockCrops || block instanceof BlockStem || block instanceof BlockNetherWart)) {
+            boolean isFlower = block instanceof BlockFlower;
+            boolean isPlant = isFlower || block instanceof BlockBush
+                || ((block.getMaterial() == Material.plants || block.getMaterial() == Material.vine)
+                    && !block.isOpaqueCube());
+            if (isPlant && SnowSupport.shouldTintPlants(world, SnowClientWorld.resolve(world), x, y, z)) {
+                return isFlower ? SnowSupport.FLOWER_TINT : SnowSupport.PLANT_TINT;
             }
         }
         return block.colorMultiplier(world, x, y, z);

@@ -138,13 +138,15 @@ public class SnowInteractionHandler {
         return false;
     }
 
-    /** Breaking a snowcovered block turns its visual snow into a real layer on the next tick. */
+    /**
+     * Player breaks convert snowlogged layers synchronously in {@code MixinItemInWorldManager} to avoid a 1-tick air
+     * gap; this listener only triggers a render refresh for the block above.
+     */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onBreak(BlockEvent.BreakEvent event) {
         if (event.isCanceled() || !Config.enabled || !Config.snowLogging || !Config.realSnowLogging) {
             return;
         }
-        preserveOnBreak(event.world, event.x, event.y, event.z);
         // The block above may have been supported by the broken block. Its snow is kept if the block itself stays.
         event.world.markBlockForUpdate(event.x, event.y + 1, event.z);
     }

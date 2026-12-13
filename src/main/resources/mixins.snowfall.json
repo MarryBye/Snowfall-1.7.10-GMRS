@@ -9,7 +9,8 @@
                    "MixinBiomeGenBase",
                    "MixinBlockCollision",
                    "MixinBlockSnow",
-                   "MixinItemBlockPlacement"
+                   "MixinItemBlockPlacement",
+                   "MixinItemInWorldManager"
                ],
     "client":  [
                    "client.MixinBlockDoublePlant",
@@ -22,6 +23,7 @@
                    "client.MixinGuiIngameForge",
                    "client.MixinGuiScreen",
                    "client.MixinGuiTextField",
+                   "client.MixinPlayerControllerMP",
                    "client.MixinWorldChunkManager",
                    "client.MixinRenderBlocks",
                    "client.MixinRenderBlocksSnow"

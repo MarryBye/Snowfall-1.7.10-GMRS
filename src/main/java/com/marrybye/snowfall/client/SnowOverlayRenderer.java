@@ -1,6 +1,6 @@
 package com.marrybye.snowfall.client;
 
-import java.util.Map;
+import java.util.Set;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
@@ -34,8 +34,8 @@ public class SnowOverlayRenderer {
         if (!Config.enabled || !Config.snowLogging || !Config.realSnowLogging) {
             return;
         }
-        if (SnowClientData.entries()
-            .isEmpty()) {
+        Set<Long> unbaked = SnowBakedData.unbakedEntries();
+        if (unbaked.isEmpty()) {
             return;
         }
         Minecraft minecraft = Minecraft.getMinecraft();
@@ -65,13 +65,12 @@ public class SnowOverlayRenderer {
         Tessellator tessellator = Tessellator.instance;
         SnowShaderCompat.beginOverlay();
         tessellator.startDrawingQuads();
-        for (Map.Entry<Long, Integer> entry : SnowClientData.entries()
-            .entrySet()) {
-            long key = entry.getKey();
+        for (Long keyObj : unbaked) {
+            long key = keyObj;
             int x = SnowLogging.xFromKey(key);
             int y = SnowLogging.yFromKey(key);
             int z = SnowLogging.zFromKey(key);
-            int layers = entry.getValue();
+            int layers = SnowClientData.get(x, y, z);
             if (layers <= 0) {
                 continue;
             }
@@ -87,7 +86,6 @@ public class SnowOverlayRenderer {
                 continue;
             }
             if (SnowBakedData.isBaked(x, y, z)) {
-                // The chunk mesh already contains this snow with terrain lighting.
                 continue;
             }
             SnowRenderUtil.render(world, x, y, z, layers);

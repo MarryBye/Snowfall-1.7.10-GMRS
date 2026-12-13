@@ -44,7 +44,8 @@ public class SnowWorldGenerator implements IWorldGenerator {
             for (int z = 0; z < 16; z++) {
                 int worldX = baseX + x;
                 int worldZ = baseZ + z;
-                boolean snowy = SnowSupport.isSnowyBiome(world, worldX, worldZ);
+                int surfaceY = world.getPrecipitationHeight(worldX, worldZ);
+                boolean snowy = SnowSupport.isSnowyBiome(world, worldX, surfaceY > 0 ? surfaceY : 64, worldZ);
 
                 if (winter && Config.freezeWater) {
                     SnowSupport.freezeColumn(world, worldX, worldZ);

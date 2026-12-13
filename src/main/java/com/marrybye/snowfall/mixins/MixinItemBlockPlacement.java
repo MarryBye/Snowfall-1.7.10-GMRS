@@ -9,20 +9,28 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.marrybye.snowfall.Config;
+import com.marrybye.snowfall.common.world.SnowClientData;
 import com.marrybye.snowfall.common.world.SnowLogging;
 
 /**
  * Vanilla refuses to send the block placement packet when a snow layer cannot be placed in the clicked position, which
  * is exactly the case for a plant, fence, door or anvil. The server never sees the interaction, so allow the packet
  * through for a supported target and let the server-side interaction handler add a visual snow layer.
+ *
+ * Also predicts snowlogging on the client when placing a snowloggable block into a real snow layer so there is no
+ * 1-tick empty flash before the server sync packet arrives.
  */
 @Mixin(ItemBlock.class)
 public class MixinItemBlockPlacement {
+
+    @Unique
+    private int snowfall$replacedSnowLayers;
 
     @Inject(method = "func_150936_a", at = @At("HEAD"), cancellable = true)
     private void snowfall$allowSnowlogPlacement(World world, int x, int y, int z, int side, EntityPlayer player,
@@ -42,6 +50,38 @@ public class MixinItemBlockPlacement {
             if (SnowLogging.canHoldSnow(above, aboveMeta)) {
                 cir.setReturnValue(true);
             }
+        }
+    }
+
+    @Inject(method = "placeBlockAt", at = @At("HEAD"), remap = false)
+    private void snowfall$captureReplacedSnow(ItemStack stack, EntityPlayer player, World world, int x, int y, int z,
+        int side, float hitX, float hitY, float hitZ, int metadata, CallbackInfoReturnable<Boolean> cir) {
+        this.snowfall$replacedSnowLayers = 0;
+        if (!world.isRemote || !Config.enabled || !Config.snowLogging || !Config.realSnowLogging) {
+            return;
+        }
+        Block existing = world.getBlock(x, y, z);
+        if (existing == Blocks.snow_layer) {
+            this.snowfall$replacedSnowLayers = (world.getBlockMetadata(x, y, z) & 7) + 1;
+        } else if (existing == Blocks.snow) {
+            this.snowfall$replacedSnowLayers = 8;
+        }
+    }
+
+    @Inject(method = "placeBlockAt", at = @At("RETURN"), remap = false)
+    private void snowfall$predictClientSnowlog(ItemStack stack, EntityPlayer player, World world, int x, int y, int z,
+        int side, float hitX, float hitY, float hitZ, int metadata, CallbackInfoReturnable<Boolean> cir) {
+        int layers = this.snowfall$replacedSnowLayers;
+        this.snowfall$replacedSnowLayers = 0;
+        if (layers <= 0 || !world.isRemote || !cir.getReturnValue()) {
+            return;
+        }
+        Block placed = world.getBlock(x, y, z);
+        int placedMeta = world.getBlockMetadata(x, y, z);
+        if (SnowLogging.canHoldSnow(placed, placedMeta)) {
+            int clamped = Math.max(1, Math.min(Math.min(SnowLogging.MAX_LAYERS, Config.snowMaxLayers), layers));
+            SnowClientData.set(x, y, z, clamped);
+            world.markBlockRangeForRenderUpdate(x, y - 1, z, x, y, z);
         }
     }
 }

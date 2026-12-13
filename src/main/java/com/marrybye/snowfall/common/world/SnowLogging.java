@@ -1,6 +1,8 @@
 package com.marrybye.snowfall.common.world;
 
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 import net.minecraft.block.Block;
@@ -24,6 +26,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.IPlantable;
 
 import com.marrybye.snowfall.Config;
 import com.marrybye.snowfall.common.network.SnowLayerMessage;
@@ -42,6 +45,8 @@ import cpw.mods.fml.common.network.NetworkRegistry;
 public final class SnowLogging {
 
     public static final int MAX_LAYERS = 8;
+    private static final int CLEANUP_CHUNKS_PER_PASS = 16;
+    private static int cleanupCursor;
 
     private SnowLogging() {}
 
@@ -53,6 +58,9 @@ public final class SnowLogging {
             return false;
         }
         if (block instanceof BlockBush) {
+            return !(block instanceof BlockCrops || block instanceof BlockStem || block instanceof BlockNetherWart);
+        }
+        if (block instanceof IPlantable && block.getMaterial() == Material.plants && !block.isOpaqueCube()) {
             return !(block instanceof BlockCrops || block instanceof BlockStem || block instanceof BlockNetherWart);
         }
         return block instanceof BlockFence || block instanceof BlockFenceGate
@@ -213,41 +221,84 @@ public final class SnowLogging {
         return layers;
     }
 
+    /**
+     * Removes a broken block's visual snow without immediately syncing 0 to clients, allowing the caller to place a
+     * real snow layer in the same tick without a 1-tick empty flash.
+     */
+    public static int takeLayersSilent(World world, int x, int y, int z) {
+        if (world.isRemote) {
+            return 0;
+        }
+        SnowLoggingData data = SnowLoggingData.get(world);
+        int layers = data.get(x, y, z);
+        if (layers > 0) {
+            data.remove(x, y, z);
+        }
+        return layers;
+    }
+
     /** Removes map entries whose block is gone, converting the snow into a real layer where possible. */
     public static void cleanup(World world) {
         if (world.isRemote) {
             return;
         }
         SnowLoggingData data = SnowLoggingData.get(world);
-        Iterator<Map.Entry<Long, Integer>> iterator = data.entries()
-            .entrySet()
-            .iterator();
-        while (iterator.hasNext()) {
-            long key = iterator.next()
-                .getKey();
-            int x = xFromKey(key);
-            int y = yFromKey(key);
-            int z = zFromKey(key);
-            if (!world.blockExists(x, y, z)) {
+        if (data.chunkKeys()
+            .isEmpty()) {
+            return;
+        }
+        List<Long> keys = new ArrayList<Long>(data.chunkKeys());
+        int total = keys.size();
+        int checked = 0;
+        if (cleanupCursor >= total) {
+            cleanupCursor = 0;
+        }
+        int limit = Math.min(total, CLEANUP_CHUNKS_PER_PASS);
+        for (int scanned = 0; scanned < total && checked < limit; scanned++) {
+            int idx = (cleanupCursor + scanned) % total;
+            long cKey = keys.get(idx);
+            int chunkX = chunkXFromKey(cKey);
+            int chunkZ = chunkZFromKey(cKey);
+            if (!world.getChunkProvider()
+                .chunkExists(chunkX, chunkZ)) {
                 continue;
             }
-            Block block = world.getBlock(x, y, z);
-            int meta = world.getBlockMetadata(x, y, z);
-            if (canHoldSnow(block, meta)) {
+            checked++;
+            Map<Long, Integer> chunk = data.getChunkEntriesByKey(cKey);
+            if (chunk == null || chunk.isEmpty()) {
+                data.removeEmptyChunk(cKey);
                 continue;
             }
-            int layers = data.get(x, y, z);
-            iterator.remove();
-            data.markDirty();
-            sync(world, x, y, z);
-            if (block.getMaterial() == Material.air) {
-                placeRealSnow(world, x, y, z, layers);
-            } else if (SnowSupport.canSupportSnow(world, x, y, z)) {
-                placeRealSnow(world, x, y + 1, z, layers);
-            } else if (layers > 0) {
-                dropSnowball(world, x, y, z, layers);
+            Iterator<Map.Entry<Long, Integer>> iterator = chunk.entrySet()
+                .iterator();
+            while (iterator.hasNext()) {
+                Map.Entry<Long, Integer> entry = iterator.next();
+                long key = entry.getKey();
+                int x = xFromKey(key);
+                int y = yFromKey(key);
+                int z = zFromKey(key);
+                Block block = world.getBlock(x, y, z);
+                int meta = world.getBlockMetadata(x, y, z);
+                if (canHoldSnow(block, meta)) {
+                    continue;
+                }
+                int layers = entry.getValue();
+                iterator.remove();
+                data.markDirty();
+                sync(world, x, y, z);
+                if (block.getMaterial() == Material.air) {
+                    placeRealSnow(world, x, y, z, layers);
+                } else if (SnowSupport.canSupportSnow(world, x, y, z)) {
+                    placeRealSnow(world, x, y + 1, z, layers);
+                } else if (layers > 0) {
+                    dropSnowball(world, x, y, z, layers);
+                }
+            }
+            if (chunk.isEmpty()) {
+                data.removeEmptyChunk(cKey);
             }
         }
+        cleanupCursor = (cleanupCursor + limit) % Math.max(1, total);
     }
 
     /** Sends the current layer count to nearby clients; chunk watch sends the full chunk state. */
@@ -258,6 +309,18 @@ public final class SnowLogging {
         SnowfallNetwork.INSTANCE.sendToAllAround(
             new SnowLayerMessage(x, y, z, getLayers(world, x, y, z)),
             new NetworkRegistry.TargetPoint(world.provider.dimensionId, x + 0.5D, y + 0.5D, z + 0.5D, 160.0D));
+    }
+
+    public static long chunkKey(int chunkX, int chunkZ) {
+        return (((long) chunkX) << 32) | (chunkZ & 0xFFFFFFFFL);
+    }
+
+    public static int chunkXFromKey(long chunkKey) {
+        return (int) (chunkKey >> 32);
+    }
+
+    public static int chunkZFromKey(long chunkKey) {
+        return (int) chunkKey;
     }
 
     public static long key(int x, int y, int z) {

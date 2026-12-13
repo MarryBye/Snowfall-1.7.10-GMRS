@@ -1,7 +1,5 @@
 package com.marrybye.snowfall.common.handler;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -32,26 +30,20 @@ public class SnowSyncHandler {
 
     private void sendChunk(EntityPlayerMP player, ChunkCoordIntPair chunk) {
         SnowLoggingData data = SnowLoggingData.get(player.worldObj);
-        List<int[]> entries = new ArrayList<int[]>();
-        for (Map.Entry<Long, Integer> entry : data.entries()
-            .entrySet()) {
+        Map<Long, Integer> entries = data.getChunkEntries(chunk.chunkXPos, chunk.chunkZPos);
+        int size = entries.size();
+        int[] xs = new int[size];
+        int[] ys = new int[size];
+        int[] zs = new int[size];
+        int[] layers = new int[size];
+        int i = 0;
+        for (Map.Entry<Long, Integer> entry : entries.entrySet()) {
             long key = entry.getKey();
-            int x = SnowLogging.xFromKey(key);
-            int z = SnowLogging.zFromKey(key);
-            if ((x >> 4) == chunk.chunkXPos && (z >> 4) == chunk.chunkZPos) {
-                entries.add(new int[] { x, SnowLogging.yFromKey(key), z, entry.getValue() });
-            }
-        }
-        int[] xs = new int[entries.size()];
-        int[] ys = new int[entries.size()];
-        int[] zs = new int[entries.size()];
-        int[] layers = new int[entries.size()];
-        for (int i = 0; i < entries.size(); i++) {
-            int[] entry = entries.get(i);
-            xs[i] = entry[0];
-            ys[i] = entry[1];
-            zs[i] = entry[2];
-            layers[i] = entry[3];
+            xs[i] = SnowLogging.xFromKey(key);
+            ys[i] = SnowLogging.yFromKey(key);
+            zs[i] = SnowLogging.zFromKey(key);
+            layers[i] = entry.getValue();
+            i++;
         }
         SnowfallNetwork.INSTANCE
             .sendTo(new SnowChunkMessage(chunk.chunkXPos, chunk.chunkZPos, xs, ys, zs, layers), player);
