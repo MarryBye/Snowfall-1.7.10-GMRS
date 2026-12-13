@@ -36,8 +36,10 @@ public class SnowWorldGenerator implements IWorldGenerator {
             return;
         }
 
-        int baseX = chunkX << 4;
-        int baseZ = chunkZ << 4;
+        // Cover the standard 1.7.10 +8/+8 population window so trees, plants, and lakes placed by vanilla or modded
+        // chunk decorators are already present and all writes stay strictly inside the guaranteed-loaded 2x2 chunks.
+        int baseX = (chunkX << 4) + 8;
+        int baseZ = (chunkZ << 4) + 8;
         boolean winter = SnowSupport.isAbsoluteWinter(world);
 
         for (int x = 0; x < 16; x++) {
@@ -52,9 +54,9 @@ public class SnowWorldGenerator implements IWorldGenerator {
                 }
 
                 if (winter && (Config.snowWorldgenTopLayers || Config.snowWorldgenUnderTrees)) {
-                    SnowSupport.coverColumn(world, worldX, worldZ);
+                    SnowSupport.coverColumn(world, worldX, worldZ, true);
                 } else if (snowy && Config.snowWorldgenUnderTrees && SnowSupport.hasCanopy(world, worldX, worldZ)) {
-                    SnowSupport.accumulateColumn(world, worldX, worldZ);
+                    SnowSupport.accumulateColumn(world, worldX, worldZ, true);
                 }
 
                 if (snowy && Config.powderSnowWorldgen) {

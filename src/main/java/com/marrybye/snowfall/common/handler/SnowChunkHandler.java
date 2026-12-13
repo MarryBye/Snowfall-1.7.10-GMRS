@@ -45,7 +45,7 @@ public class SnowChunkHandler {
                 if (Config.freezeWater) {
                     SnowSupport.freezeColumn(world, worldX, worldZ);
                 }
-                SnowSupport.coverColumn(world, worldX, worldZ);
+                SnowSupport.coverColumn(world, worldX, worldZ, true);
             }
         }
         data.markCovered(chunkX, chunkZ);

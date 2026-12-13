@@ -3,7 +3,6 @@ package com.marrybye.snowfall.client.network;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.World;
 
-import com.marrybye.snowfall.client.SnowBakedData;
 import com.marrybye.snowfall.common.network.SnowChunkMessage;
 import com.marrybye.snowfall.common.world.SnowClientData;
 
@@ -25,22 +24,24 @@ public class SnowChunkClientHandler implements IMessageHandler<SnowChunkMessage,
             Minecraft.getMinecraft()
                 .func_152344_a(() -> {
                     SnowClientData.clearChunk(chunkX, chunkZ);
-                    SnowBakedData.clearChunk(chunkX, chunkZ);
-                    if (xs != null) {
+                    if (xs != null && xs.length > 0) {
+                        int minY = 255;
+                        int maxY = 0;
                         for (int i = 0; i < xs.length; i++) {
                             SnowClientData.set(xs[i], ys[i], zs[i], layers[i]);
+                            if (ys[i] < minY) minY = ys[i];
+                            if (ys[i] > maxY) maxY = ys[i];
                         }
-                    }
-                    World world = Minecraft.getMinecraft().theWorld;
-                    if (world != null) {
-                        // Refresh the newly watched chunk so snowy grass sides appear immediately.
-                        world.markBlockRangeForRenderUpdate(
-                            chunkX << 4,
-                            0,
-                            chunkZ << 4,
-                            (chunkX << 4) + 15,
-                            255,
-                            (chunkZ << 4) + 15);
+                        World world = Minecraft.getMinecraft().theWorld;
+                        if (world != null) {
+                            world.markBlockRangeForRenderUpdate(
+                                chunkX << 4,
+                                Math.max(0, minY - 1),
+                                chunkZ << 4,
+                                (chunkX << 4) + 15,
+                                Math.min(255, maxY + 1),
+                                (chunkZ << 4) + 15);
+                        }
                     }
                 });
         }

@@ -28,10 +28,10 @@ public class SnowChunkData extends WorldSavedData {
     }
 
     public static SnowChunkData get(World world) {
-        SnowChunkData data = (SnowChunkData) world.mapStorage.loadData(SnowChunkData.class, DATA_NAME);
+        SnowChunkData data = (SnowChunkData) world.perWorldStorage.loadData(SnowChunkData.class, DATA_NAME);
         if (data == null) {
             data = new SnowChunkData();
-            world.mapStorage.setData(DATA_NAME, data);
+            world.perWorldStorage.setData(DATA_NAME, data);
         }
         return data;
     }

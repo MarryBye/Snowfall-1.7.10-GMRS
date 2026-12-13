@@ -30,7 +30,7 @@ import com.marrybye.snowfall.common.world.SnowLogging;
 public class MixinItemBlockPlacement {
 
     @Unique
-    private int snowfall$replacedSnowLayers;
+    private static final ThreadLocal<Integer> snowfall$replacedSnowLayers = new ThreadLocal<Integer>();
 
     @Inject(method = "func_150936_a", at = @At("HEAD"), cancellable = true)
     private void snowfall$allowSnowlogPlacement(World world, int x, int y, int z, int side, EntityPlayer player,
@@ -56,24 +56,29 @@ public class MixinItemBlockPlacement {
     @Inject(method = "placeBlockAt", at = @At("HEAD"), remap = false)
     private void snowfall$captureReplacedSnow(ItemStack stack, EntityPlayer player, World world, int x, int y, int z,
         int side, float hitX, float hitY, float hitZ, int metadata, CallbackInfoReturnable<Boolean> cir) {
-        this.snowfall$replacedSnowLayers = 0;
         if (!world.isRemote || !Config.enabled || !Config.snowLogging || !Config.realSnowLogging) {
             return;
         }
         Block existing = world.getBlock(x, y, z);
         if (existing == Blocks.snow_layer) {
-            this.snowfall$replacedSnowLayers = (world.getBlockMetadata(x, y, z) & 7) + 1;
+            snowfall$replacedSnowLayers.set((world.getBlockMetadata(x, y, z) & 7) + 1);
         } else if (existing == Blocks.snow) {
-            this.snowfall$replacedSnowLayers = 8;
+            snowfall$replacedSnowLayers.set(8);
+        } else {
+            snowfall$replacedSnowLayers.remove();
         }
     }
 
     @Inject(method = "placeBlockAt", at = @At("RETURN"), remap = false)
     private void snowfall$predictClientSnowlog(ItemStack stack, EntityPlayer player, World world, int x, int y, int z,
         int side, float hitX, float hitY, float hitZ, int metadata, CallbackInfoReturnable<Boolean> cir) {
-        int layers = this.snowfall$replacedSnowLayers;
-        this.snowfall$replacedSnowLayers = 0;
-        if (layers <= 0 || !world.isRemote || !cir.getReturnValue()) {
+        if (!world.isRemote) {
+            return;
+        }
+        Integer boxed = snowfall$replacedSnowLayers.get();
+        snowfall$replacedSnowLayers.remove();
+        int layers = boxed == null ? 0 : boxed.intValue();
+        if (layers <= 0 || !cir.getReturnValue()) {
             return;
         }
         Block placed = world.getBlock(x, y, z);

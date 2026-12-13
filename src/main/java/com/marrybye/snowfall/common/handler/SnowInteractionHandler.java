@@ -1,13 +1,8 @@
 package com.marrybye.snowfall.common.handler;
 
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockDoublePlant;
-import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
@@ -31,25 +26,6 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
  * the world as a real layer.
  */
 public class SnowInteractionHandler {
-
-    private static final List<PendingSnow> PENDING = new ArrayList<PendingSnow>();
-
-    private static final class PendingSnow {
-
-        private final World world;
-        private final int x;
-        private final int y;
-        private final int z;
-        private final int layers;
-
-        private PendingSnow(World world, int x, int y, int z, int layers) {
-            this.world = world;
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            this.layers = layers;
-        }
-    }
 
     @SubscribeEvent
     public void onInteract(PlayerInteractEvent event) {
@@ -169,45 +145,9 @@ public class SnowInteractionHandler {
         int placedMeta = event.world.getBlockMetadata(x, y, z);
         if (SnowLogging.canHoldSnow(placed, placedMeta)) {
             SnowLogging.setLayers(event.world, x, y, z, layers);
-        } else if (SnowSupport.canSupportSnow(event.world, x, y, z)) {
+        } else if (SnowSupport.canPlaceSnowAt(event.world, x, y + 1, z)) {
             int meta = Math.max(0, Math.min(7, layers - 1));
             event.world.setBlock(x, y + 1, z, Blocks.snow_layer, meta, 3);
-        }
-    }
-
-    private static void preserveOnBreak(World world, int x, int y, int z) {
-        int layers = SnowLogging.takeLayers(world, x, y, z);
-        if (layers > 0) {
-            PENDING.add(new PendingSnow(world, x, y, z, layers));
-        }
-    }
-
-    /** Called by the world tick after the broken block has actually left the world. */
-    public static void processPending(World world) {
-        if (PENDING.isEmpty()) {
-            return;
-        }
-        Iterator<PendingSnow> iterator = PENDING.iterator();
-        while (iterator.hasNext()) {
-            PendingSnow pending = iterator.next();
-            if (pending.world != world) {
-                continue;
-            }
-            iterator.remove();
-            Block block = world.getBlock(pending.x, pending.y, pending.z);
-            int meta = world.getBlockMetadata(pending.x, pending.y, pending.z);
-            if (block.getMaterial() == Material.air) {
-                if (!SnowLogging.placeRealSnow(world, pending.x, pending.y, pending.z, pending.layers)) {
-                    continue;
-                }
-            } else if (SnowLogging.canHoldSnow(block, meta)) {
-                SnowLogging.setLayers(world, pending.x, pending.y, pending.z, pending.layers);
-            } else if (SnowSupport.canSupportSnow(world, pending.x, pending.y, pending.z)) {
-                int snowMeta = Math.max(0, Math.min(7, pending.layers - 1));
-                world.setBlock(pending.x, pending.y + 1, pending.z, Blocks.snow_layer, snowMeta, 3);
-            } else {
-                SnowLogging.dropSnowball(world, pending.x, pending.y, pending.z, pending.layers);
-            }
         }
     }
 

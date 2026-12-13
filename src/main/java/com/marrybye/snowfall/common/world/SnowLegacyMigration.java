@@ -5,7 +5,6 @@ import java.util.List;
 
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.marrybye.snowfall.common.tile.TileEntitySnowCover;
@@ -22,15 +21,23 @@ public final class SnowLegacyMigration {
         if (world.isRemote || world.loadedTileEntityList.isEmpty()) {
             return;
         }
-        List<TileEntity> copy = new ArrayList<TileEntity>(world.loadedTileEntityList);
-        for (TileEntity tile : copy) {
-            if (!(tile instanceof TileEntitySnowCover)) {
-                continue;
+        List<TileEntitySnowCover> legacy = null;
+        for (int i = 0; i < world.loadedTileEntityList.size(); i++) {
+            Object obj = world.loadedTileEntityList.get(i);
+            if (obj instanceof TileEntitySnowCover) {
+                if (legacy == null) {
+                    legacy = new ArrayList<TileEntitySnowCover>();
+                }
+                legacy.add((TileEntitySnowCover) obj);
             }
-            TileEntitySnowCover cover = (TileEntitySnowCover) tile;
-            int x = tile.xCoord;
-            int y = tile.yCoord;
-            int z = tile.zCoord;
+        }
+        if (legacy == null) {
+            return;
+        }
+        for (TileEntitySnowCover cover : legacy) {
+            int x = cover.xCoord;
+            int y = cover.yCoord;
+            int z = cover.zCoord;
             Block block = cover.getContainedBlock();
             if (block == null || block == Blocks.air) {
                 world.removeTileEntity(x, y, z);

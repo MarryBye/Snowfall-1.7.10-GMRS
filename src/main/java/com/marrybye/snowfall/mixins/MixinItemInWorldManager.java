@@ -25,26 +25,25 @@ public class MixinItemInWorldManager {
     public World theWorld;
 
     @Unique
-    private int snowfall$brokenSnowLayers;
+    private final java.util.ArrayDeque<Integer> snowfall$brokenSnowStack = new java.util.ArrayDeque<Integer>();
 
     @Inject(method = "removeBlock(IIIZ)Z", at = @At("HEAD"), remap = false)
     private void snowfall$captureBrokenSnow(int x, int y, int z, boolean canHarvest,
         CallbackInfoReturnable<Boolean> cir) {
-        this.snowfall$brokenSnowLayers = 0;
-        if (this.theWorld == null || this.theWorld.isRemote
-            || !Config.enabled
-            || !Config.snowLogging
-            || !Config.realSnowLogging) {
-            return;
+        int layers = 0;
+        if (this.theWorld != null && !this.theWorld.isRemote
+            && Config.enabled
+            && Config.snowLogging
+            && Config.realSnowLogging) {
+            layers = SnowLogging.takeLayersSilent(this.theWorld, x, y, z);
         }
-        this.snowfall$brokenSnowLayers = SnowLogging.takeLayersSilent(this.theWorld, x, y, z);
+        this.snowfall$brokenSnowStack.push(layers);
     }
 
     @Inject(method = "removeBlock(IIIZ)Z", at = @At("RETURN"), remap = false)
     private void snowfall$restoreBrokenSnow(int x, int y, int z, boolean canHarvest,
         CallbackInfoReturnable<Boolean> cir) {
-        int layers = this.snowfall$brokenSnowLayers;
-        this.snowfall$brokenSnowLayers = 0;
+        int layers = this.snowfall$brokenSnowStack.isEmpty() ? 0 : this.snowfall$brokenSnowStack.pop();
         if (layers <= 0 || this.theWorld == null || this.theWorld.isRemote) {
             return;
         }

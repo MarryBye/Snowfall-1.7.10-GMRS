@@ -82,18 +82,23 @@ public final class SnowLogging {
 
     /** Adds one visual snow layer to the block without a sound. Used by weather and world generation. */
     public static boolean snowlog(World world, int x, int y, int z) {
-        return snowlog(world, x, y, z, false);
+        return snowlog(world, x, y, z, false, true);
     }
 
     /** Adds one visual snow layer to the block. The block itself is never modified. */
     public static boolean snowlog(World world, int x, int y, int z, boolean playSound) {
+        return snowlog(world, x, y, z, playSound, true);
+    }
+
+    /** Adds one visual snow layer to the block, optionally suppressing immediate network sync (for worldgen). */
+    public static boolean snowlog(World world, int x, int y, int z, boolean playSound, boolean sendSync) {
         if (world.isRemote || !Config.enabled || !Config.snowLogging || !Config.realSnowLogging) {
             return false;
         }
         Block block = world.getBlock(x, y, z);
         int metadata = world.getBlockMetadata(x, y, z);
         if ((block instanceof BlockDoor || block instanceof BlockDoublePlant) && (metadata & 8) != 0) {
-            return snowlog(world, x, y - 1, z, playSound);
+            return snowlog(world, x, y - 1, z, playSound, sendSync);
         }
         if (!canHoldSnow(block, metadata)) {
             return false;
@@ -104,7 +109,9 @@ public final class SnowLogging {
             return false;
         }
         data.set(x, y, z, layers + 1);
-        sync(world, x, y, z);
+        if (sendSync) {
+            sync(world, x, y, z);
+        }
         if (playSound) {
             Block.SoundType sound = Blocks.snow_layer.stepSound;
             world.playSoundEffect(

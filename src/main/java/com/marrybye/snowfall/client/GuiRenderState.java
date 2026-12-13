@@ -11,6 +11,8 @@ import org.lwjgl.opengl.GL11;
  */
 final class GuiRenderState {
 
+    private static final FloatBuffer COLOR_SCRATCH = BufferUtils.createFloatBuffer(16);
+
     private final boolean depthTest;
     private final boolean blend;
     private final boolean texture2d;
@@ -19,7 +21,10 @@ final class GuiRenderState {
     private final boolean alphaTest;
     private final boolean cullFace;
     private final int textureId;
-    private final FloatBuffer color;
+    private final float r;
+    private final float g;
+    private final float b;
+    private final float a;
 
     private GuiRenderState() {
         depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
@@ -30,8 +35,12 @@ final class GuiRenderState {
         alphaTest = GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
         cullFace = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         textureId = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        color = BufferUtils.createFloatBuffer(4);
-        GL11.glGetFloat(GL11.GL_CURRENT_COLOR, color);
+        COLOR_SCRATCH.clear();
+        GL11.glGetFloat(GL11.GL_CURRENT_COLOR, COLOR_SCRATCH);
+        r = COLOR_SCRATCH.get(0);
+        g = COLOR_SCRATCH.get(1);
+        b = COLOR_SCRATCH.get(2);
+        a = COLOR_SCRATCH.get(3);
     }
 
     static GuiRenderState capture() {
@@ -57,7 +66,7 @@ final class GuiRenderState {
 
     void restore() {
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureId);
-        GL11.glColor4f(color.get(0), color.get(1), color.get(2), color.get(3));
+        GL11.glColor4f(r, g, b, a);
         set(GL11.GL_DEPTH_TEST, depthTest);
         set(GL11.GL_BLEND, blend);
         set(GL11.GL_TEXTURE_2D, texture2d);

@@ -31,12 +31,22 @@ public class MixinRenderBlocks {
             target = "Lnet/minecraft/block/Block;colorMultiplier(Lnet/minecraft/world/IBlockAccess;III)I"),
         require = 0)
     private int snowfall$leafColor(Block block, IBlockAccess world, int x, int y, int z) {
+        boolean checked = false;
         if (SnowSupport.isLeafBlock(world, x, y, z, block)) {
+            checked = true;
             if (SnowSupport.shouldTintLeaves(world, SnowClientWorld.resolve(world), x, y, z)) {
                 return SnowSupport.LEAF_TINT;
             }
         }
-        return block.colorMultiplier(world, x, y, z);
+        if (!checked) {
+            return block.colorMultiplier(world, x, y, z);
+        }
+        SnowSupport.setSuppressBlockTint(true);
+        try {
+            return block.colorMultiplier(world, x, y, z);
+        } finally {
+            SnowSupport.setSuppressBlockTint(false);
+        }
     }
 
     @Redirect(
@@ -46,15 +56,27 @@ public class MixinRenderBlocks {
             target = "Lnet/minecraft/block/Block;colorMultiplier(Lnet/minecraft/world/IBlockAccess;III)I"),
         require = 0)
     private int snowfall$plantColor(Block block, IBlockAccess world, int x, int y, int z) {
+        boolean checked = false;
         if (!(block instanceof BlockCrops || block instanceof BlockStem || block instanceof BlockNetherWart)) {
             boolean isFlower = block instanceof BlockFlower;
             boolean isPlant = isFlower || block instanceof BlockBush
                 || ((block.getMaterial() == Material.plants || block.getMaterial() == Material.vine)
                     && !block.isOpaqueCube());
-            if (isPlant && SnowSupport.shouldTintPlants(world, SnowClientWorld.resolve(world), x, y, z)) {
-                return isFlower ? SnowSupport.FLOWER_TINT : SnowSupport.PLANT_TINT;
+            if (isPlant) {
+                checked = true;
+                if (SnowSupport.shouldTintPlants(world, SnowClientWorld.resolve(world), x, y, z)) {
+                    return isFlower ? SnowSupport.FLOWER_TINT : SnowSupport.PLANT_TINT;
+                }
             }
         }
-        return block.colorMultiplier(world, x, y, z);
+        if (!checked) {
+            return block.colorMultiplier(world, x, y, z);
+        }
+        SnowSupport.setSuppressBlockTint(true);
+        try {
+            return block.colorMultiplier(world, x, y, z);
+        } finally {
+            SnowSupport.setSuppressBlockTint(false);
+        }
     }
 }

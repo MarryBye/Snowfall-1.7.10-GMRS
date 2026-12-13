@@ -29,9 +29,15 @@ public class SnowSyncHandler {
     }
 
     private void sendChunk(EntityPlayerMP player, ChunkCoordIntPair chunk) {
+        if (player.worldObj == null || player.worldObj.provider.dimensionId != 0) {
+            return;
+        }
         SnowLoggingData data = SnowLoggingData.get(player.worldObj);
         Map<Long, Integer> entries = data.getChunkEntries(chunk.chunkXPos, chunk.chunkZPos);
         int size = entries.size();
+        if (size == 0) {
+            return;
+        }
         int[] xs = new int[size];
         int[] ys = new int[size];
         int[] zs = new int[size];

@@ -30,7 +30,46 @@ public final class SnowSupport {
     private static final int COLUMN_OPEN = 1;
     private static final int COLUMN_SNOW = 2;
 
+    /**
+     * Static per-biome-ID cache for non-temperature-varying snowy tags/names (0 = unknown, 1 = not static snowy,
+     * 2 = always snowy, -1 = non-overworld/never snowy). Avoids per-block BiomeDictionary + toLowerCase allocations
+     * during chunk meshing.
+     */
+    private static final byte[] BIOME_SNOWY_CACHE = new byte[256];
+    private static final ThreadLocal<Boolean> SUPPRESS_BLOCK_TINT = new ThreadLocal<Boolean>();
+
     private SnowSupport() {}
+
+    public static void setSuppressBlockTint(boolean suppress) {
+        if (suppress) {
+            SUPPRESS_BLOCK_TINT.set(Boolean.TRUE);
+        } else {
+            SUPPRESS_BLOCK_TINT.remove();
+        }
+    }
+
+    public static boolean isBlockTintSuppressed() {
+        return Boolean.TRUE.equals(SUPPRESS_BLOCK_TINT.get());
+    }
+
+    public static boolean isExcludedDimensionBiome(BiomeGenBase biome) {
+        if (biome == null) {
+            return true;
+        }
+        if (biome == BiomeGenBase.hell || biome == BiomeGenBase.sky) {
+            return true;
+        }
+        if (biome.biomeName != null) {
+            String lower = biome.biomeName.toLowerCase(java.util.Locale.ROOT);
+            if (lower.contains("nether") || lower.contains("hell")
+                || lower.contains("sky")
+                || lower.contains("end")
+                || lower.contains("velmorra")) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     public static boolean isAbsoluteWinter(World world) {
         return Config.enabled && Config.absoluteWinter && world.provider.dimensionId == 0 && !world.provider.hasNoSky;
@@ -51,22 +90,45 @@ public final class SnowSupport {
         if (!Config.enabled) {
             return false;
         }
-        if (world instanceof World && isAbsoluteWinter((World) world)) {
-            return true;
+        if (world instanceof World) {
+            World w = (World) world;
+            if (w.provider.dimensionId != 0 || w.provider.hasNoSky) {
+                return false;
+            }
+            if (isAbsoluteWinter(w)) {
+                return true;
+            }
         }
         BiomeGenBase biome = world.getBiomeGenForCoords(x, z);
         if (biome == null) {
             return false;
         }
-        if (biome.getEnableSnow() || biome.getFloatTemperature(x, y, z) <= 0.15F) {
+        int id = biome.biomeID;
+        byte cached = (id >= 0 && id < BIOME_SNOWY_CACHE.length) ? BIOME_SNOWY_CACHE[id] : 0;
+        if (cached == 0) {
+            cached = classifyBiomeStatic(biome);
+            if (id >= 0 && id < BIOME_SNOWY_CACHE.length) {
+                BIOME_SNOWY_CACHE[id] = cached;
+            }
+        }
+        if (cached == -1) {
+            return false;
+        }
+        if (cached == 2) {
             return true;
+        }
+        return biome.getEnableSnow() || biome.getFloatTemperature(x, y, z) <= 0.15F;
+    }
+
+    private static byte classifyBiomeStatic(BiomeGenBase biome) {
+        if (isExcludedDimensionBiome(biome)) {
+            return -1;
         }
         if (BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.SNOWY)) {
-            return true;
+            return 2;
         }
-        // Some modded cold biomes (e.g. RWG Ice River) place snow during generation without setting enableSnow or
-        // dropping temperature below 0.15F. Treat explicitly icy/frozen cold biomes as snowy so their snow does not
-        // melt.
+        // Some modded cold biomes place snow during generation without setting enableSnow or dropping base temperature
+        // below 0.15F. Treat explicitly icy/frozen cold biomes as snowy so their snow does not melt.
         if (biome.temperature <= 0.35F && biome.biomeName != null) {
             String name = biome.biomeName.toLowerCase(java.util.Locale.ROOT);
             if (name.contains("ice") || name.contains("frozen")
@@ -75,10 +137,10 @@ public final class SnowSupport {
                 || name.contains("tundra")
                 || name.contains("arctic")
                 || name.contains("polar")) {
-                return true;
+                return 2;
             }
         }
-        return false;
+        return 1;
     }
 
     /** True when snow is falling at this column right now. Absolute winter only changes rain into snow. */
@@ -156,6 +218,14 @@ public final class SnowSupport {
      * {@code snowUnderTrees} is enabled, the first solid ground below the canopy is covered as well.
      */
     public static void accumulateColumn(World world, int x, int z) {
+        accumulateColumn(world, x, z, false);
+    }
+
+    /**
+     * Tries to add one snow layer to a column. When {@code worldgen} is true, writes use block flag 2 and suppress
+     * per-block network sync packets to avoid neighbor chunk-loading cascades and packet floods during generation.
+     */
+    public static void accumulateColumn(World world, int x, int z, boolean worldgen) {
         if (!Config.enabled) {
             return;
         }
@@ -178,7 +248,7 @@ public final class SnowSupport {
             if (Config.snowLogging && y > 1
                 && SnowLogging.isSnowloggable(block)
                 && canSupportSnow(world, x, y - 1, z)) {
-                if (SnowLogging.snowlog(world, x, y, z)) {
+                if (SnowLogging.snowlog(world, x, y, z, false, !worldgen)) {
                     return;
                 }
             }
@@ -189,7 +259,7 @@ public final class SnowSupport {
                 && y > 1
                 && SnowLogging.isSnowloggable(below)
                 && canSupportSnow(world, x, y - 2, z)) {
-                if (SnowLogging.snowlog(world, x, y - 1, z)) {
+                if (SnowLogging.snowlog(world, x, y - 1, z, false, !worldgen)) {
                     return;
                 }
             }
@@ -199,21 +269,21 @@ public final class SnowSupport {
                     // Remove real layers left by older versions on stairs and other non-flat shapes. Keep the
                     // snowlogged marker (meta 8), which belongs to a plant kept inside a snow layer.
                     if ((world.getBlockMetadata(x, y, z) & 8) == 0) {
-                        world.setBlockToAir(x, y, z);
+                        world.setBlock(x, y, z, Blocks.air, 0, worldgen ? 2 : 3);
                     }
                     continue;
                 }
                 boolean leaves = isLeafBlock(world, x, y - 1, z, below) || snowRestsOnLeaves(world, x, y, z);
                 if (leaves) {
                     if (Config.snowOnLeaves) {
-                        raiseSnow(world, x, y, z);
+                        raiseSnow(world, x, y, z, worldgen);
                     }
                 } else if (!canopy) {
-                    raiseSnow(world, x, y, z);
+                    raiseSnow(world, x, y, z, worldgen);
                     break;
                 } else if (!placedGround && !isWoodBlock(world, x, y - 1, z, below)) {
                     placedGround = true;
-                    raiseSnow(world, x, y, z);
+                    raiseSnow(world, x, y, z, worldgen);
                     break;
                 }
                 continue;
@@ -230,13 +300,13 @@ public final class SnowSupport {
                     if (Config.snowOnLeaves && leafPlacements < 2
                         && canAddSnowBlock(world, x, y, z, existingSnowBlocks)) {
                         leafPlacements++;
-                        placeSnow(world, x, y, z);
+                        placeSnow(world, x, y, z, worldgen);
                     }
                 } else if (!canopy) {
                     if (!canAddSnowBlock(world, x, y, z, existingSnowBlocks)) {
                         break;
                     }
-                    placeSnow(world, x, y, z);
+                    placeSnow(world, x, y, z, worldgen);
                     break;
                 } else if (!placedGround && !isWoodBlock(world, x, y - 1, z, below)) {
                     if (!canAddSnowBlock(world, x, y, z, existingSnowBlocks)) {
@@ -244,7 +314,7 @@ public final class SnowSupport {
                         break;
                     }
                     placedGround = true;
-                    placeSnow(world, x, y, z);
+                    placeSnow(world, x, y, z, worldgen);
                     break;
                 }
                 continue;
@@ -268,7 +338,7 @@ public final class SnowSupport {
             }
         }
 
-        if (Config.freezeWater && isAbsoluteWinter(world) && world.rand.nextInt(8) == 0) {
+        if (!worldgen && Config.freezeWater && isAbsoluteWinter(world) && world.rand.nextInt(8) == 0) {
             freezeSurfaceWater(world, x, z);
         }
     }
@@ -328,7 +398,7 @@ public final class SnowSupport {
         return existingSnowBlocks < Math.max(1, Config.snowMaxHeight);
     }
 
-    private static void placeSnow(World world, int x, int y, int z) {
+    private static void placeSnow(World world, int x, int y, int z, boolean worldgen) {
         if (Config.snowLogging && SnowLogging.isSnowloggable(world.getBlock(x, y - 1, z))) {
             return;
         }
@@ -337,18 +407,18 @@ public final class SnowSupport {
         }
         Block block = world.getBlock(x, y, z);
         if (block == Blocks.snow_layer) {
-            raiseSnow(world, x, y, z);
+            raiseSnow(world, x, y, z, worldgen);
         } else {
-            world.setBlock(x, y, z, Blocks.snow_layer, 0, 3);
+            world.setBlock(x, y, z, Blocks.snow_layer, 0, worldgen ? 2 : 3);
         }
     }
 
-    private static void raiseSnow(World world, int x, int y, int z) {
+    private static void raiseSnow(World world, int x, int y, int z, boolean worldgen) {
         int meta = world.getBlockMetadata(x, y, z);
         int layers = meta & 7;
         if (layers < Config.snowMaxLayers - 1) {
             // Preserve the snowlogged marker so a plant kept inside the snow is not lost.
-            world.setBlockMetadataWithNotify(x, y, z, (meta & 8) | (layers + 1), 3);
+            world.setBlockMetadataWithNotify(x, y, z, (meta & 8) | (layers + 1), worldgen ? 2 : 3);
         }
     }
 
@@ -392,7 +462,7 @@ public final class SnowSupport {
 
     /** True when a leaf block is covered by snow or sits in a snowy biome. */
     public static boolean shouldTintLeaves(IBlockAccess access, World weatherWorld, int x, int y, int z) {
-        if (!Config.enabled || !Config.snowyLeaves) {
+        if (!Config.enabled || !Config.snowyLeaves || isBlockTintSuppressed()) {
             return false;
         }
         return isSnowyAt(access, weatherWorld, x, y, z) || columnSnowState(access, x, y, z) == COLUMN_SNOW;
@@ -400,7 +470,7 @@ public final class SnowSupport {
 
     /** True when a plant carries a snowlog layer, has snow above it or sits in a snowy biome. */
     public static boolean shouldTintPlants(IBlockAccess access, World weatherWorld, int x, int y, int z) {
-        if (!Config.enabled || !Config.snowyPlants) {
+        if (!Config.enabled || !Config.snowyPlants || isBlockTintSuppressed()) {
             return false;
         }
         if (isSnowyAt(access, weatherWorld, x, y, z)) {
@@ -419,8 +489,13 @@ public final class SnowSupport {
     }
 
     private static boolean isSnowyAt(IBlockAccess access, World weatherWorld, int x, int y, int z) {
-        if (weatherWorld != null && isAbsoluteWinter(weatherWorld)) {
-            return true;
+        if (weatherWorld != null) {
+            if (weatherWorld.provider.dimensionId != 0 || weatherWorld.provider.hasNoSky) {
+                return false;
+            }
+            if (isAbsoluteWinter(weatherWorld)) {
+                return true;
+            }
         }
         if (isSnowyBiome(access, x, y, z)) {
             return true;
@@ -488,11 +563,15 @@ public final class SnowSupport {
 
     /** Covers one column with a top layer and, when there is a canopy, with ground snow below it. */
     public static void coverColumn(World world, int x, int z) {
+        coverColumn(world, x, z, false);
+    }
+
+    public static void coverColumn(World world, int x, int z, boolean worldgen) {
         if (!Config.enabled) {
             return;
         }
         if (Config.snowWorldgenTopLayers || (Config.snowWorldgenUnderTrees && hasCanopy(world, x, z))) {
-            accumulateColumn(world, x, z);
+            accumulateColumn(world, x, z, worldgen);
         }
     }
 
@@ -531,6 +610,9 @@ public final class SnowSupport {
                 }
                 world.setBlock(x, y, z, Blocks.ice, 0, 2);
             } else if (block == Blocks.lava || block == Blocks.flowing_lava) {
+                if (world.getBlockMetadata(x, y, z) != 0) {
+                    return;
+                }
                 world.setBlock(x, y, z, Blocks.obsidian, 0, 2);
             } else {
                 return;

@@ -5,7 +5,6 @@ import java.lang.reflect.Method;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
 
 import com.marrybye.snowfall.Snowfall;
 import com.marrybye.snowfall.client.SnowGuiRect;
@@ -19,6 +18,8 @@ import cpw.mods.fml.common.Loader;
 public final class XaeroSnowBridge {
 
     private static boolean initialized;
+    private static boolean modChecked;
+    private static boolean modLoaded;
     private static boolean available;
 
     private static Object modInstance;
@@ -45,7 +46,11 @@ public final class XaeroSnowBridge {
     private XaeroSnowBridge() {}
 
     public static void collectHud(int screenWidth, int screenHeight, List<SnowGuiRect> out) {
-        if (!Loader.isModLoaded("XaeroMinimap") && !Loader.isModLoaded("xaerominimap")) {
+        if (!modChecked) {
+            modChecked = true;
+            modLoaded = Loader.isModLoaded("XaeroMinimap") || Loader.isModLoaded("xaerominimap");
+        }
+        if (!modLoaded) {
             return;
         }
         if (!initialized) {
@@ -71,8 +76,7 @@ public final class XaeroSnowBridge {
                 return;
             }
 
-            ScaledResolution res = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
-            int scaleFactor = Math.max(1, res.getScaleFactor());
+            int scaleFactor = screenWidth > 0 ? Math.max(1, mc.displayWidth / screenWidth) : 1;
 
             // Xaero 21.x exposes the rendered interface rectangle. It already contains the frame, the current UI scale
             // and the configured or automatic minimap size, so it is preferable to recomputing the box from settings.

@@ -30,10 +30,10 @@ public class SnowLoggingData extends WorldSavedData {
     }
 
     public static SnowLoggingData get(World world) {
-        SnowLoggingData data = (SnowLoggingData) world.mapStorage.loadData(SnowLoggingData.class, ID);
+        SnowLoggingData data = (SnowLoggingData) world.perWorldStorage.loadData(SnowLoggingData.class, ID);
         if (data == null) {
             data = new SnowLoggingData();
-            world.mapStorage.setData(ID, data);
+            world.perWorldStorage.setData(ID, data);
         }
         return data;
     }

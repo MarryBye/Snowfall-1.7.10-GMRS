@@ -119,6 +119,8 @@ public class SnowBaseRenderer {
     /** Chests are slightly smaller than a full cube; ignore tiny tile-entity blocks such as hoppers or signs. */
     private boolean isLargeBlock(Block block, World world, int x, int y, int z) {
         AxisAlignedBB box = block.getCollisionBoundingBoxFromPool(world, x, y, z);
-        return box != null && box.maxY >= 0.75D && box.maxX - box.minX >= 0.75D && box.maxZ - box.minZ >= 0.75D;
+        return box != null && box.maxY - box.minY >= 0.75D
+            && box.maxX - box.minX >= 0.75D
+            && box.maxZ - box.minZ >= 0.75D;
     }
 }
