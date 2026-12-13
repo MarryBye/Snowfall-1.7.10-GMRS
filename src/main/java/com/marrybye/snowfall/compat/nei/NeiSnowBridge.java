@@ -28,6 +28,7 @@ public final class NeiSnowBridge {
 
     private static boolean initialized;
     private static boolean available;
+    private static Method isNeiHidden;
     private static Class<?> widgetClass;
     private static List<Field> widgetFields;
     private static Method isVisible;
@@ -47,6 +48,15 @@ public final class NeiSnowBridge {
         }
         if (!available) {
             return;
+        }
+        if (isNeiHidden != null) {
+            try {
+                if (Boolean.TRUE.equals(isNeiHidden.invoke(null))) {
+                    return;
+                }
+            } catch (Throwable ignored) {
+                // Continue if check fails.
+            }
         }
 
         for (Field field : widgetFields) {
@@ -74,6 +84,12 @@ public final class NeiSnowBridge {
     private static void initialize() {
         initialized = true;
         try {
+            try {
+                Class<?> neiConfig = Class.forName("codechicken.nei.NEIClientConfig");
+                isNeiHidden = neiConfig.getMethod("isHidden");
+            } catch (Throwable ignored) {
+                isNeiHidden = null;
+            }
             Class<?> layout = Class.forName(LAYOUT_MANAGER);
             widgetClass = Class.forName(WIDGET);
             isVisible = widgetClass.getMethod("isVisible");

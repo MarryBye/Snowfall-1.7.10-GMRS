@@ -31,6 +31,10 @@ mandatory: the mod does not work without it.
 lwjgl3ify provides the Java 25 runtime and UniMixins provides Mixin; neither can be skipped. Config UI is our own
 library, so download the release jar rather than adding it as a Gradle dependency.
 
+Optional integrations: Not Enough Items, Backhand, Et Futurum Requiem and Xaero's Minimap. They are detected at
+runtime and are not required to play; snow caps follow their widgets, the offhand hotbar slot and the minimap frame,
+and stay hidden while a HUD element is hidden.
+
 ## Installation
 
 ### From a release

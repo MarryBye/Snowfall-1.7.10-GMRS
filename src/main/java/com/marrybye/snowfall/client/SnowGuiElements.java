@@ -1,5 +1,6 @@
 package com.marrybye.snowfall.client;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -10,15 +11,20 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.inventory.Slot;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.GuiIngameForge;
 
 import com.marrybye.snowfall.Config;
 import com.marrybye.snowfall.Snowfall;
+import com.marrybye.snowfall.compat.backhand.BackhandSnowBridge;
 import com.marrybye.snowfall.compat.configui.ConfigUiSnowBridge;
+import com.marrybye.snowfall.compat.efr.EfrSnowBridge;
 import com.marrybye.snowfall.compat.nei.NeiSnowBridge;
+import com.marrybye.snowfall.compat.xaero.XaeroSnowBridge;
 
 /**
  * Draws a generated snow cap along the top edge of every detected UI element. Container panels, every button in
@@ -126,15 +132,18 @@ public final class SnowGuiElements {
     }
 
     /**
-     * Draws the caps on the in-game HUD hotbar. They sit on the slot borders above the item icons, so the items and
-     * their counts stay readable. The experience bar cap is drawn separately from inside {@code GuiIngameForge}.
+     * Draws the caps on the in-game HUD hotbar (including Backhand's offhand slot when visible). Called from
+     * {@code RenderGameOverlayEvent.Post(HOTBAR)} so the caps never appear when a mod (such as Et Futurum Requiem's
+     * spectator mode) cancels or hides the hotbar.
      */
-    public static void renderHudCaps(int width, int height) {
+    public static void renderHotbarCaps(int width, int height) {
         if (!Config.enabled || !Config.guiSnowCover) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.playerController != null && mc.playerController.enableEverythingIsScrewedUpMode()) {
+        if (mc.gameSettings.hideGUI
+            || (mc.playerController != null && mc.playerController.enableEverythingIsScrewedUpMode())
+            || EfrSnowBridge.isSpectator(mc.thePlayer)) {
             return;
         }
 
@@ -145,7 +154,22 @@ public final class SnowGuiElements {
             for (int slot = 0; slot < 9; slot++) {
                 HUD_RECTS.add(new SnowGuiRect(hotbarLeft + slot * 20, hotbarTop, 20, 3, false, 3));
             }
+            BackhandSnowBridge.collectHotbar(width, height, HUD_RECTS);
         }
+        drawRects(width, height, HUD_RECTS);
+    }
+
+    /** Draws HUD snow caps for optional overlays such as Xaero's Minimap. */
+    public static void renderHudOverlayCaps(int width, int height) {
+        if (!Config.enabled || !Config.guiSnowCover) {
+            return;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.gameSettings.hideGUI) {
+            return;
+        }
+        HUD_RECTS.clear();
+        XaeroSnowBridge.collectHud(width, height, HUD_RECTS);
         drawRects(width, height, HUD_RECTS);
     }
 
@@ -157,9 +181,36 @@ public final class SnowGuiElements {
         if (!Config.enabled || !Config.guiSnowCover) {
             return;
         }
+        Minecraft mc = Minecraft.getMinecraft();
+        if (EfrSnowBridge.isSpectator(mc.thePlayer)) {
+            return;
+        }
         HUD_RECTS.clear();
         HUD_RECTS.add(new SnowGuiRect(width / 2 - 91, height - 29, 182, 2, false, 2));
         drawRects(width, height, HUD_RECTS);
+    }
+
+    private static Field creativeTabPageField;
+    private static boolean creativeTabPageResolved;
+
+    private static int getCreativeTabPage(GuiContainerCreative screen) {
+        if (!creativeTabPageResolved) {
+            creativeTabPageResolved = true;
+            try {
+                creativeTabPageField = GuiContainerCreative.class.getDeclaredField("tabPage");
+                creativeTabPageField.setAccessible(true);
+            } catch (Throwable ignored) {
+                creativeTabPageField = null;
+            }
+        }
+        if (creativeTabPageField != null) {
+            try {
+                return creativeTabPageField.getInt(screen);
+            } catch (Throwable ignored) {
+                return 0;
+            }
+        }
+        return 0;
     }
 
     private static void addContainerPanel(GuiScreen screen) {
@@ -167,13 +218,63 @@ public final class SnowGuiElements {
             return;
         }
         IGuiContainerBounds bounds = (IGuiContainerBounds) screen;
-        RECTS.add(
-            new SnowGuiRect(
-                bounds.snowfall$guiLeft(),
-                bounds.snowfall$guiTop(),
-                bounds.snowfall$guiWidth(),
-                bounds.snowfall$guiHeight(),
-                false));
+        int guiLeft = bounds.snowfall$guiLeft();
+        int guiTop = bounds.snowfall$guiTop();
+        int guiWidth = bounds.snowfall$guiWidth();
+        int guiHeight = bounds.snowfall$guiHeight();
+
+        if (screen instanceof GuiContainerCreative) {
+            GuiContainerCreative creative = (GuiContainerCreative) screen;
+            int selectedIndex = creative.func_147056_g();
+            int tabPage = getCreativeTabPage(creative);
+            int start = tabPage * 10;
+            int end = Math.min(CreativeTabs.creativeTabArray.length, (tabPage + 1) * 10 + 2);
+            if (tabPage != 0) {
+                start += 2;
+            }
+
+            int selectedTopTabX = -1;
+            for (int i = 0; i < CreativeTabs.creativeTabArray.length; i++) {
+                CreativeTabs tab = CreativeTabs.creativeTabArray[i];
+                if (tab == null || !tab.isTabInFirstRow()) {
+                    continue;
+                }
+                boolean visible = tab == CreativeTabs.tabAllSearch || tab == CreativeTabs.tabInventory
+                    || (i >= start && i < end && tab.getTabPage() == tabPage);
+                if (!visible) {
+                    continue;
+                }
+                int col = tab.getTabColumn();
+                int tabX = col * 28;
+                if (col == 5) {
+                    tabX = guiWidth - 28;
+                } else if (col > 0) {
+                    tabX += col;
+                }
+                int drawX = guiLeft + tabX;
+                int drawY = guiTop - 28;
+                RECTS.add(new SnowGuiRect(drawX, drawY, 28, 28, false, 4));
+                if (tab.getTabIndex() == selectedIndex) {
+                    selectedTopTabX = drawX;
+                }
+            }
+
+            // Avoid drawing the main panel cap across the open seam of the selected top-row tab.
+            if (selectedTopTabX >= guiLeft) {
+                int leftW = selectedTopTabX - guiLeft;
+                if (leftW > 0) {
+                    RECTS.add(new SnowGuiRect(guiLeft, guiTop, leftW, guiHeight, false));
+                }
+                int rightX = selectedTopTabX + 28;
+                int rightW = (guiLeft + guiWidth) - rightX;
+                if (rightW > 0) {
+                    RECTS.add(new SnowGuiRect(rightX, guiTop, rightW, guiHeight, false));
+                }
+                return;
+            }
+        }
+
+        RECTS.add(new SnowGuiRect(guiLeft, guiTop, guiWidth, guiHeight, false));
     }
 
     private static void addButtons(GuiScreen screen) {
