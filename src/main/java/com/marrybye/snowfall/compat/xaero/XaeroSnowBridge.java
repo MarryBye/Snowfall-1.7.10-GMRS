@@ -26,8 +26,16 @@ public final class XaeroSnowBridge {
     private static Method getMinimapEnabledMethod;
     private static Method getMinimapSizeMethod;
     private static Method getMinimapScaleMethod;
+    private static Method getMinimapSizeDoubleMethod;
+    private static Method getMinimapScaleDoubleMethod;
     private static Method getMinimapXMethod;
     private static Method getMinimapYMethod;
+    private static Method getInterfacesMethod;
+    private static Method getMinimapInterfaceMethod;
+    private static Method interfaceXMethod;
+    private static Method interfaceYMethod;
+    private static Method interfaceWidthMethod;
+    private static Method interfaceHeightMethod;
     private static Field minimapShapeField;
     private static Field minimapXField;
     private static Field minimapYField;
@@ -66,17 +74,49 @@ public final class XaeroSnowBridge {
             ScaledResolution res = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
             int scaleFactor = Math.max(1, res.getScaleFactor());
 
-            int rawSize = getMinimapSizeMethod != null ? ((Number) getMinimapSizeMethod.invoke(settings)).intValue()
-                : 128;
-            double minimapScale = getMinimapScaleMethod != null
-                ? ((Number) getMinimapScaleMethod.invoke(settings)).doubleValue()
-                : scaleFactor;
+            // Xaero 21.x exposes the rendered interface rectangle. It already contains the frame, the current UI scale
+            // and the configured or automatic minimap size, so it is preferable to recomputing the box from settings.
+            if (getInterfacesMethod != null && getMinimapInterfaceMethod != null && interfaceWidthMethod != null) {
+                Object manager = getInterfacesMethod.invoke(modInstance);
+                if (manager != null) {
+                    Object minimap = getMinimapInterfaceMethod.invoke(manager);
+                    if (minimap != null) {
+                        int width = ((Number) interfaceWidthMethod.invoke(minimap)).intValue();
+                        int height = interfaceHeightMethod != null
+                            ? ((Number) interfaceHeightMethod.invoke(minimap)).intValue()
+                            : width;
+                        if (width > 8 && height > 8 && interfaceXMethod != null && interfaceYMethod != null) {
+                            int x = ((Number) interfaceXMethod.invoke(minimap)).intValue();
+                            int y = ((Number) interfaceYMethod.invoke(minimap)).intValue();
+                            out.add(new SnowGuiRect(x, y, width, height, false, 3));
+                            return;
+                        }
+                    }
+                }
+            }
+
+            int rawSize;
+            double minimapScale;
+            boolean modernSizeApi = getMinimapSizeDoubleMethod != null;
+            if (modernSizeApi) {
+                rawSize = ((Number) getMinimapSizeDoubleMethod.invoke(settings, (double) scaleFactor)).intValue();
+                minimapScale = getMinimapScaleDoubleMethod != null
+                    ? ((Number) getMinimapScaleDoubleMethod.invoke(settings, (double) scaleFactor)).doubleValue()
+                    : scaleFactor;
+            } else {
+                rawSize = getMinimapSizeMethod != null ? ((Number) getMinimapSizeMethod.invoke(settings)).intValue()
+                    : 128;
+                minimapScale = getMinimapScaleMethod != null
+                    ? ((Number) getMinimapScaleMethod.invoke(settings)).doubleValue()
+                    : scaleFactor;
+            }
             if (minimapScale <= 0.0D) {
                 minimapScale = scaleFactor;
             }
 
-            // Xaero's minimap box includes a 4px border on each side in minimap pixels.
-            int boxPixels = (int) Math.round((rawSize + 8) * (minimapScale / scaleFactor));
+            // 21.x: minimap frame = configured map size + 18 in map pixels. Older versions used a 4px border.
+            int border = modernSizeApi ? 18 : 8;
+            int boxPixels = (int) Math.round((rawSize + border) * (minimapScale / scaleFactor));
             if (boxPixels <= 8) {
                 return;
             }
@@ -136,6 +176,8 @@ public final class XaeroSnowBridge {
             getMinimapEnabledMethod = findMethod(settingsClass, "getMinimap");
             getMinimapSizeMethod = findMethod(settingsClass, "getMinimapSize");
             getMinimapScaleMethod = findMethod(settingsClass, "getMinimapScale");
+            getMinimapSizeDoubleMethod = findMethod(settingsClass, "getMinimapSize", double.class);
+            getMinimapScaleDoubleMethod = findMethod(settingsClass, "getMinimapScale", double.class);
             getMinimapXMethod = findMethod(settingsClass, "getMinimapX");
             getMinimapYMethod = findMethod(settingsClass, "getMinimapY");
             minimapShapeField = findField(settingsClass, "minimapShape");
@@ -143,6 +185,28 @@ public final class XaeroSnowBridge {
             minimapYField = findField(settingsClass, "minimapY", "y");
             minimapFromRightField = findField(settingsClass, "fromRight");
             minimapFromBottomField = findField(settingsClass, "fromBottom");
+
+            try {
+                getInterfacesMethod = findMethod(modClass, "getInterfaces");
+                if (getInterfacesMethod != null) {
+                    Object manager = getInterfacesMethod.invoke(modInstance);
+                    if (manager != null) {
+                        getMinimapInterfaceMethod = findMethod(manager.getClass(), "getMinimapInterface");
+                        if (getMinimapInterfaceMethod != null) {
+                            Object minimap = getMinimapInterfaceMethod.invoke(manager);
+                            if (minimap != null) {
+                                Class<?> minimapClass = minimap.getClass();
+                                interfaceXMethod = findMethod(minimapClass, "getX");
+                                interfaceYMethod = findMethod(minimapClass, "getY");
+                                interfaceWidthMethod = findMethod(minimapClass, "getW");
+                                interfaceHeightMethod = findMethod(minimapClass, "getH");
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+                // The settings fallback below still works on older Xaero versions.
+            }
             available = true;
         } catch (Throwable throwable) {
             available = false;
@@ -161,9 +225,9 @@ public final class XaeroSnowBridge {
         return null;
     }
 
-    private static Method findMethod(Class<?> type, String name) {
+    private static Method findMethod(Class<?> type, String name, Class<?>... parameters) {
         try {
-            return type.getMethod(name);
+            return type.getMethod(name, parameters);
         } catch (NoSuchMethodException ignored) {
             return null;
         }
