@@ -422,7 +422,15 @@ public final class SnowSupport {
         if (weatherWorld != null && isAbsoluteWinter(weatherWorld)) {
             return true;
         }
-        return isSnowyBiome(access, x, y, z);
+        if (isSnowyBiome(access, x, y, z)) {
+            return true;
+        }
+        // A tree standing on a biome border used to have one half frosted and the other half green because every
+        // leaf looked only at its own column. Treat a column touching a snowy biome as snowy too so the transition
+        // is continuous.
+        return isSnowyBiome(access, x - 1, y, z) || isSnowyBiome(access, x + 1, y, z)
+            || isSnowyBiome(access, x, y, z - 1)
+            || isSnowyBiome(access, x, y, z + 1);
     }
 
     /**
