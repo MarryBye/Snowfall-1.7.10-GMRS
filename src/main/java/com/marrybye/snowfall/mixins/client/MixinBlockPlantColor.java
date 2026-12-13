@@ -30,6 +30,14 @@ public class MixinBlockPlantColor {
         if (self instanceof BlockCrops || self instanceof BlockStem || self instanceof BlockNetherWart) {
             return;
         }
+        // Modded leaves that extend Block instead of BlockLeaves (Biomes O' Plenty's BlockBOPLeaves, for example)
+        // still reach this inherited method. Treat them as leaves before testing the plant materials.
+        if (SnowSupport.isLeafBlock(world, x, y, z, self)) {
+            if (SnowSupport.shouldTintLeaves(world, SnowClientWorld.resolve(world), x, y, z)) {
+                cir.setReturnValue(SnowSupport.LEAF_TINT);
+            }
+            return;
+        }
         boolean isFlower = self instanceof BlockFlower;
         boolean isPlant = isFlower || self instanceof BlockBush
             || ((self.getMaterial() == Material.plants || self.getMaterial() == Material.vine) && !self.isOpaqueCube());

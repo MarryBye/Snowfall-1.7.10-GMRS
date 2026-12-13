@@ -14,6 +14,7 @@
                ],
     "client":  [
                    "client.MixinBlockDoublePlant",
+                   "client.MixinBopPlantColor",
                    "client.MixinBlockGrass",
                    "client.MixinBlockLeaves",
                    "client.MixinBlockPlantColor",
