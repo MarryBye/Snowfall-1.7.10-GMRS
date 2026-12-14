@@ -56,7 +56,8 @@ public class ItemPowderSnowBucket extends Item {
         if (block == ModBlocks.powderSnow) {
             if (!world.isRemote) {
                 world.setBlockToAir(x, y, z);
-                world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "liquid.water", 1.0F, 1.0F);
+                world
+                    .playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "snowfall:item.bucket.fill_powder_snow", 1.0F, 1.0F);
             }
             return replaceWithBucket(stack, player);
         }
@@ -87,7 +88,7 @@ public class ItemPowderSnowBucket extends Item {
 
         if (!world.isRemote) {
             world.setBlock(x, y, z, ModBlocks.powderSnow, 0, 3);
-            world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "liquid.water", 1.0F, 0.8F);
+            world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "snowfall:item.bucket.empty_powder_snow", 1.0F, 1.0F);
         }
         return replaceWithBucket(stack, player);
     }

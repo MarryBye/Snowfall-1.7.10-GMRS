@@ -19,6 +19,8 @@ public final class Config {
 
     /** Master switch for every feature of the mod. */
     public static boolean enabled = true;
+    /** Write diagnostic messages to the log (off by default). */
+    public static boolean debugLogging = false;
 
     // General
     /** Snow and snowfall everywhere, regardless of biome, while the biome itself stays unchanged. */
@@ -96,6 +98,11 @@ public final class Config {
         configuration = new Configuration(configFile);
 
         enabled = configuration.getBoolean("enabled", GENERAL, enabled, "Master switch for Snowfall.");
+        debugLogging = configuration.getBoolean(
+            "debugLogging",
+            GENERAL,
+            debugLogging,
+            "Write diagnostic messages to the log (off by default).");
 
         absoluteWinter = configuration.getBoolean(
             "absoluteWinter",
@@ -251,6 +258,8 @@ public final class Config {
 
         configuration.get(GENERAL, "enabled", true, "Master switch for Snowfall.")
             .set(enabled);
+        configuration.get(GENERAL, "debugLogging", false, "Write diagnostic messages to the log.")
+            .set(debugLogging);
         configuration
             .get(GENERAL, "absoluteWinter", false, "Snow in every overworld biome; applies to generated chunks.")
             .set(absoluteWinter);

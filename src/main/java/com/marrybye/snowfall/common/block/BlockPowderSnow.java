@@ -103,6 +103,13 @@ public class BlockPowderSnow extends Block {
     public void onEntityCollidedWithBlock(World world, int x, int y, int z, Entity entity) {
         if (Config.powderSnowExtinguishFire && entity.isBurning()) {
             entity.extinguish();
+            if (!world.isRemote) {
+                world.playSoundAtEntity(
+                    entity,
+                    "random.fizz",
+                    0.7F,
+                    1.6F + (world.rand.nextFloat() - world.rand.nextFloat()) * 0.4F);
+            }
         }
         entity.fallDistance = 0.0F;
 
@@ -155,7 +162,7 @@ public class BlockPowderSnow extends Block {
         }
         if (!world.isRemote) {
             world.setBlockToAir(x, y, z);
-            world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "liquid.water", 1.0F, 1.0F);
+            world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "snowfall:item.bucket.fill_powder_snow", 1.0F, 1.0F);
         }
         if (world.isRemote || player.capabilities.isCreativeMode) {
             return true;

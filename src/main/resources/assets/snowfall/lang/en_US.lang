@@ -74,3 +74,6 @@ config.snowfall.guiSnowIntensity=Snow Intensity
 config.snowfall.guiSnowIntensity.tooltip=Number of falling snow flakes.
 config.snowfall.guiSnowMaxHeightPercent=Snow Height Limit
 config.snowfall.guiSnowMaxHeightPercent.tooltip=How high the snow bank may grow, in percent of the screen height. It grows slowly in random hills and can eventually fill a large part of the screen.
+
+config.snowfall.debugLogging=Debug Logging
+config.snowfall.debugLogging.tooltip=Write diagnostic messages to the log (off by default).

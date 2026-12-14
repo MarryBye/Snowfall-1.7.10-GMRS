@@ -74,3 +74,6 @@ config.snowfall.guiSnowIntensity=Интенсивность снега
 config.snowfall.guiSnowIntensity.tooltip=Количество падающих снежинок.
 config.snowfall.guiSnowMaxHeightPercent=Предел высоты снега
 config.snowfall.guiSnowMaxHeightPercent.tooltip=Насколько высоко может вырасти сугроб, в процентах от высоты экрана. Он растёт медленно, случайными холмиками, и со временем может заполнить большую часть экрана.
+
+config.snowfall.debugLogging=Отладочные логи
+config.snowfall.debugLogging.tooltip=Выводить отладочные сообщения в лог (по умолчанию выкл.).

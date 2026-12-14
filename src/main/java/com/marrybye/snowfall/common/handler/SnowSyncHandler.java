@@ -23,6 +23,14 @@ public class SnowSyncHandler {
 
     @SubscribeEvent
     public void onChunkUnwatch(ChunkWatchEvent.UnWatch event) {
+        if (event.player == null || event.player.worldObj == null || event.player.worldObj.provider.dimensionId != 0) {
+            return;
+        }
+        SnowLoggingData data = SnowLoggingData.get(event.player.worldObj);
+        if (data.getChunkEntries(event.chunk.chunkXPos, event.chunk.chunkZPos)
+            .isEmpty()) {
+            return;
+        }
         SnowfallNetwork.INSTANCE.sendTo(
             new SnowChunkMessage(event.chunk.chunkXPos, event.chunk.chunkZPos, null, null, null, null),
             event.player);

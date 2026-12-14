@@ -31,6 +31,13 @@ public class SnowConfigProvider implements ConfigScreenProvider {
             true);
         builder.bool(
             general,
+            "config.snowfall.debugLogging",
+            "config.snowfall.debugLogging.tooltip",
+            () -> Config.debugLogging,
+            value -> Config.debugLogging = value,
+            false);
+        builder.bool(
+            general,
             "config.snowfall.absoluteWinter",
             "config.snowfall.absoluteWinter.tooltip",
             () -> Config.absoluteWinter,
