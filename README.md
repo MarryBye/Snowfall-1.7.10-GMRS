@@ -27,7 +27,7 @@ mandatory: the mod does not work without it.
 | Hodgepodge | 2.8.23 | [Modrinth](https://modrinth.com/mod/hodgepodge) |
 | Angelica | 2.2.52 | [Modrinth](https://modrinth.com/mod/angelica) |
 | MBUI | 2.1.0 | [GitHub releases](https://github.com/MarryBye/MBUI-1.7.10-GMRS/releases) |
-| WorldClimateController | 0.2.0 | [GitHub releases](https://github.com/MarryBye/WorldClimateController-1.7.10-GMRS/releases) |
+| WorldClimateController | 0.2.1 | [GitHub releases](https://github.com/MarryBye/WorldClimateController-1.7.10-GMRS/releases) |
 
 WorldClimateController owns the single temperature map, snow/freezing decisions, client weather temperature hook and
 seasonal modifier registry; Snowfall registers its absolute-winter mode as a WCC temperature modifier and owns the
