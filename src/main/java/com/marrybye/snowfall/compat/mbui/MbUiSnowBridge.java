@@ -1,4 +1,4 @@
-package com.marrybye.snowfall.compat.configui;
+package com.marrybye.snowfall.compat.mbui;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -13,19 +13,19 @@ import com.marrybye.snowfall.Snowfall;
 import com.marrybye.snowfall.client.SnowGuiRect;
 
 /**
- * Soft bridge for Config UI screens. Their components are not GuiButtons, so the vanilla detection cannot see them.
- * Everything is read reflectively: Snowfall does not link against Config UI internals, and a changed Config UI only
+ * Soft bridge for MBUI screens. Their components are not GuiButtons, so the vanilla detection cannot see them.
+ * Everything is read reflectively: Snowfall does not link against MBUI internals, and a changed MBUI only
  * disables this bridge instead of crashing the game.
  */
-public final class ConfigUiSnowBridge {
+public final class MbUiSnowBridge {
 
-    private static final String SCREEN_CLASS = "com.marrybye.configui.client.GuiConfigScreen";
+    private static final String SCREEN_CLASS = "com.marrybye.mbui.client.MbConfigScreen";
     private static final Map<GuiScreen, ScreenAccess> SCREENS = new WeakHashMap<GuiScreen, ScreenAccess>();
     private static final Map<String, Field> PUBLIC_FIELDS = new HashMap<String, Field>();
     private static final Map<Class<?>, Method> CONTROL_METHODS = new WeakHashMap<Class<?>, Method>();
     private static boolean failed;
 
-    private ConfigUiSnowBridge() {}
+    private MbUiSnowBridge() {}
 
     public static void collect(GuiScreen screen, List<SnowGuiRect> out) {
         if (failed || !SCREEN_CLASS.equals(
@@ -140,10 +140,10 @@ public final class ConfigUiSnowBridge {
 
         static ScreenAccess create(Class<?> screen) {
             try {
-                Class<?> modalType = Class.forName("com.marrybye.configui.ui.UiModal");
+                Class<?> modalType = Class.forName("com.marrybye.mbui.ui.UiModal");
                 return new ScreenAccess(screen, modalType);
             } catch (Throwable throwable) {
-                Snowfall.LOG.warn("Snowfall: Config UI snow bridge is unavailable.", throwable);
+                Snowfall.LOG.warn("Snowfall: MBUI snow bridge is unavailable.", throwable);
                 return null;
             }
         }

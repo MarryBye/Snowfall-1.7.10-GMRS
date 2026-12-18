@@ -25,7 +25,6 @@
                    "client.MixinGuiScreen",
                    "client.MixinGuiTextField",
                    "client.MixinPlayerControllerMP",
-                   "client.MixinWorldChunkManager",
                    "client.MixinRenderBlocks",
                    "client.MixinRenderBlocksSnow"
                ],

@@ -2,7 +2,7 @@ package com.marrybye.snowfall;
 
 import net.minecraftforge.common.MinecraftForge;
 
-import com.marrybye.configui.api.ConfigUiRegistry;
+import com.marrybye.mbui.api.MbUiRegistry;
 import com.marrybye.snowfall.client.SnowBaseRenderer;
 import com.marrybye.snowfall.client.SnowClientSyncHandler;
 import com.marrybye.snowfall.client.SnowConfigProvider;
@@ -18,7 +18,7 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
-        ConfigUiRegistry.register(new SnowConfigProvider());
+        MbUiRegistry.register(new SnowConfigProvider());
     }
 
     @Override

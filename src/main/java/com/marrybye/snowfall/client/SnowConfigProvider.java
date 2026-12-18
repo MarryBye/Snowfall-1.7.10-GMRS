@@ -1,13 +1,13 @@
 package com.marrybye.snowfall.client;
 
-import com.marrybye.configui.api.ConfigCategory;
-import com.marrybye.configui.api.ConfigScreenBuilder;
-import com.marrybye.configui.api.ConfigScreenProvider;
-import com.marrybye.configui.ui.UiIcons;
+import com.marrybye.mbui.api.MbConfigCategory;
+import com.marrybye.mbui.api.MbConfigScreenBuilder;
+import com.marrybye.mbui.api.MbConfigScreenProvider;
+import com.marrybye.mbui.ui.UiIcons;
 import com.marrybye.snowfall.Config;
 import com.marrybye.snowfall.Snowfall;
 
-public class SnowConfigProvider implements ConfigScreenProvider {
+public class SnowConfigProvider implements MbConfigScreenProvider {
 
     @Override
     public String getModId() {
@@ -20,8 +20,8 @@ public class SnowConfigProvider implements ConfigScreenProvider {
     }
 
     @Override
-    public void build(ConfigScreenBuilder builder) {
-        ConfigCategory general = builder.category("general", "config.snowfall.category.general", UiIcons.COMPASS);
+    public void build(MbConfigScreenBuilder builder) {
+        MbConfigCategory general = builder.category("general", "config.snowfall.category.general", UiIcons.COMPASS);
         builder.bool(
             general,
             "config.snowfall.enabled",
@@ -86,7 +86,7 @@ public class SnowConfigProvider implements ConfigScreenProvider {
             value -> Config.realSnowLogging = value,
             true);
 
-        ConfigCategory snow = builder.category("snow", "config.snowfall.category.snow", UiIcons.LEAVES);
+        MbConfigCategory snow = builder.category("snow", "config.snowfall.category.snow", UiIcons.LEAVES);
         builder.bool(
             snow,
             "config.snowfall.snowAccumulation",
@@ -192,7 +192,7 @@ public class SnowConfigProvider implements ConfigScreenProvider {
             1,
             16);
 
-        ConfigCategory powder = builder.category("powder", "config.snowfall.category.powder", UiIcons.BUCKET_WATER);
+        MbConfigCategory powder = builder.category("powder", "config.snowfall.category.powder", UiIcons.BUCKET_WATER);
         builder.bool(
             powder,
             "config.snowfall.powderSnowWorldgen",
@@ -232,7 +232,7 @@ public class SnowConfigProvider implements ConfigScreenProvider {
             value -> Config.powderSnowExtinguishFire = value,
             true);
 
-        ConfigCategory gui = builder.category("gui", "config.snowfall.category.gui", UiIcons.PAPER);
+        MbConfigCategory gui = builder.category("gui", "config.snowfall.category.gui", UiIcons.PAPER);
         builder.bool(
             gui,
             "config.snowfall.guiSnowfall",

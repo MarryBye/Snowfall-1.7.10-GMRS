@@ -10,6 +10,8 @@ import com.marrybye.snowfall.common.handler.SnowTickHandler;
 import com.marrybye.snowfall.common.item.ModItems;
 import com.marrybye.snowfall.common.network.SnowfallNetwork;
 import com.marrybye.snowfall.common.world.SnowWorldGenerator;
+import com.marrybye.snowfall.common.world.SnowfallTemperatureModifier;
+import com.marrybye.worldclimatecontroller.api.WorldClimate;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
@@ -22,6 +24,9 @@ public class CommonProxy {
 
     public void preInit(FMLPreInitializationEvent event) {
         Config.synchronizeConfiguration(event.getSuggestedConfigurationFile());
+        SnowfallTemperatureModifier temperatureModifier = new SnowfallTemperatureModifier();
+        WorldClimate.registerModifier(temperatureModifier);
+        WorldClimate.registerClientModifier(temperatureModifier);
         SnowfallNetwork.init();
         ModBlocks.init();
         ModItems.init();

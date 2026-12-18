@@ -12,9 +12,9 @@ import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
-import net.minecraftforge.common.BiomeDictionary;
 
 import com.marrybye.snowfall.Config;
+import com.marrybye.worldclimatecontroller.api.WorldClimate;
 
 /**
  * Shared snow rules: biome/weather checks, support checks and the column accumulator used by both the tick handler
@@ -30,12 +30,6 @@ public final class SnowSupport {
     private static final int COLUMN_OPEN = 1;
     private static final int COLUMN_SNOW = 2;
 
-    /**
-     * Static per-biome-ID cache for non-temperature-varying snowy tags/names (0 = unknown, 1 = not static snowy,
-     * 2 = always snowy, -1 = non-overworld/never snowy). Avoids per-block BiomeDictionary + toLowerCase allocations
-     * during chunk meshing.
-     */
-    private static final byte[] BIOME_SNOWY_CACHE = new byte[256];
     private static final ThreadLocal<Boolean> SUPPRESS_BLOCK_TINT = new ThreadLocal<Boolean>();
 
     private SnowSupport() {}
@@ -95,58 +89,13 @@ public final class SnowSupport {
             return false;
         }
         World world = access instanceof World ? (World) access : knownWorld;
-        if (world != null) {
-            if (world.provider.dimensionId != 0 || world.provider.hasNoSky) {
-                return false;
-            }
-            if (isAbsoluteWinter(world)) {
-                return true;
-            }
-        }
-        // IBlockAccess.getBiomeGenForCoords is @SideOnly(CLIENT) and stripped from the dedicated server runtime, so
-        // server and World callers must go through World. ChunkCache/WorldSlice fallback only runs on the client.
-        BiomeGenBase biome = world != null ? world.getBiomeGenForCoords(x, z) : access.getBiomeGenForCoords(x, z);
-        if (biome == null) {
+        if (world == null) {
             return false;
         }
-        int id = biome.biomeID;
-        byte cached = (id >= 0 && id < BIOME_SNOWY_CACHE.length) ? BIOME_SNOWY_CACHE[id] : 0;
-        if (cached == 0) {
-            cached = classifyBiomeStatic(biome);
-            if (id >= 0 && id < BIOME_SNOWY_CACHE.length) {
-                BIOME_SNOWY_CACHE[id] = cached;
-            }
-        }
-        if (cached == -1) {
+        if (!WorldClimate.isOverworldClimate(world)) {
             return false;
         }
-        if (cached == 2) {
-            return true;
-        }
-        return biome.getEnableSnow() || biome.getFloatTemperature(x, y, z) <= 0.15F;
-    }
-
-    private static byte classifyBiomeStatic(BiomeGenBase biome) {
-        if (isExcludedDimensionBiome(biome)) {
-            return -1;
-        }
-        if (BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.SNOWY)) {
-            return 2;
-        }
-        // Some modded cold biomes place snow during generation without setting enableSnow or dropping base temperature
-        // below 0.15F. Treat explicitly icy/frozen cold biomes as snowy so their snow does not melt.
-        if (biome.temperature <= 0.35F && biome.biomeName != null) {
-            String name = biome.biomeName.toLowerCase(java.util.Locale.ROOT);
-            if (name.contains("ice") || name.contains("frozen")
-                || name.contains("snow")
-                || name.contains("glacier")
-                || name.contains("tundra")
-                || name.contains("arctic")
-                || name.contains("polar")) {
-                return 2;
-            }
-        }
-        return 1;
+        return WorldClimate.isSnowyAt(world, x, y, z);
     }
 
     /** True when snow is falling at this column right now. Absolute winter only changes rain into snow. */
@@ -495,13 +444,8 @@ public final class SnowSupport {
     }
 
     private static boolean isSnowyAt(IBlockAccess access, World weatherWorld, int x, int y, int z) {
-        if (weatherWorld != null) {
-            if (weatherWorld.provider.dimensionId != 0 || weatherWorld.provider.hasNoSky) {
-                return false;
-            }
-            if (isAbsoluteWinter(weatherWorld)) {
-                return true;
-            }
+        if (weatherWorld != null && !WorldClimate.isOverworldClimate(weatherWorld)) {
+            return false;
         }
         if (isSnowyBiome(access, weatherWorld, x, y, z)) {
             return true;

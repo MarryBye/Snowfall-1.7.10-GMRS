@@ -16,7 +16,7 @@ public class MixinGuiTextField {
     @Inject(method = "drawTextBox", at = @At("RETURN"))
     private void snowfall$captureTextField(CallbackInfo ci) {
         GuiTextField field = (GuiTextField) (Object) this;
-        // Borderless GuiTextFields (such as Config UI's inner inputs, Creative search, Anvil rename, and Chat) draw no
+        // Borderless GuiTextFields (such as MBUI's inner inputs, Creative search, Anvil rename, and Chat) draw no
         // frame of their own; their yPosition is the top pixel of the glyphs, so capping them would draw over text.
         if (field.getVisible() && field.getEnableBackgroundDrawing()) {
             SnowGuiElements

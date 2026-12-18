@@ -21,14 +21,14 @@ import net.minecraftforge.client.GuiIngameForge;
 import com.marrybye.snowfall.Config;
 import com.marrybye.snowfall.Snowfall;
 import com.marrybye.snowfall.compat.backhand.BackhandSnowBridge;
-import com.marrybye.snowfall.compat.configui.ConfigUiSnowBridge;
 import com.marrybye.snowfall.compat.efr.EfrSnowBridge;
+import com.marrybye.snowfall.compat.mbui.MbUiSnowBridge;
 import com.marrybye.snowfall.compat.nei.NeiSnowBridge;
 import com.marrybye.snowfall.compat.xaero.XaeroSnowBridge;
 
 /**
  * Draws a generated snow cap along the top edge of every detected UI element. Container panels, every button in
- * {@code GuiScreen.buttonList}, every drawn {@code GuiTextField}, container slots, Config UI components and NEI widgets
+ * {@code GuiScreen.buttonList}, every drawn {@code GuiTextField}, container slots, MBUI components and NEI widgets
  * are found automatically. Screens that draw their own widgets can call
  * {@link #addCoveredRect(int, int, int, int)} while drawing.
  */
@@ -121,7 +121,7 @@ public final class SnowGuiElements {
         RECTS.addAll(CAPTURED);
         addContainerPanel(screen);
         addButtons(screen);
-        ConfigUiSnowBridge.collect(screen, RECTS);
+        MbUiSnowBridge.collect(screen, RECTS);
         NeiSnowBridge.collect(screen, RECTS);
         Collections.sort(RECTS, PANELS_FIRST);
         drawRects(screen.width, screen.height, RECTS);
