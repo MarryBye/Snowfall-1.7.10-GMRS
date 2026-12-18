@@ -69,3 +69,12 @@ dependencies {
     implementation(ownMod("MBUI-1.7.10-GMRS", "2.0.0"))
     implementation(ownMod("WorldClimateController-1.7.10-GMRS", "0.1.0"))
 }
+// Angelica is a client-side renderer. Keep it on the dev client classpath but exclude it from the dev dedicated
+// server, where its ThreadedBlockData mixin crashes during bootstrap.
+tasks.withType(org.gradle.api.tasks.JavaExec).configureEach { task ->
+    if (task.name.startsWith("runServer")) {
+        task.doFirst {
+            classpath = classpath.filter { file -> !file.name.toLowerCase().startsWith("angelica-") }
+        }
+    }
+}
