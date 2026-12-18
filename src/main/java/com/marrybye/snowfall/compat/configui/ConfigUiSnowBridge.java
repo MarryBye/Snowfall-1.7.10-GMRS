@@ -157,6 +157,8 @@ public final class ConfigUiSnowBridge {
         void collect(GuiScreen screen, List<SnowGuiRect> out) {
             Object modalObject = get(modal, screen);
             if (isVisible(modalObject)) {
+                // Clear any background screen caps captured before the modal overlay was drawn.
+                out.clear();
                 int panelWidth = intPrivate(modalWidth, modalObject);
                 int panelHeight = intPrivate(modalHeight, modalObject);
                 int panelX = (screen.width - panelWidth) / 2;
@@ -187,15 +189,10 @@ public final class ConfigUiSnowBridge {
                 if (control == null) {
                     continue;
                 }
-                String controlClass = control.getClass()
-                    .getName();
-                if (controlClass.endsWith(".UiTextField") || controlClass.endsWith(".UiNumberField")) {
-                    // The GuiTextField mixin already caps the inner text box.
-                    continue;
-                }
                 int controlY = intField(control, "y");
                 int controlHeight = intField(control, "height");
-                if (controlY + controlHeight <= listY || controlY >= listY + listHeight) {
+                // Only cap controls whose top border is actually inside the scroll list's scissor region.
+                if (controlY < listY + 2 || controlY + 4 > listY + listHeight || controlHeight <= 0) {
                     continue;
                 }
                 addComponent(out, control);

@@ -92,7 +92,9 @@ public final class XaeroSnowBridge {
                         if (width > 8 && height > 8 && interfaceXMethod != null && interfaceYMethod != null) {
                             int x = ((Number) interfaceXMethod.invoke(minimap)).intValue();
                             int y = ((Number) interfaceYMethod.invoke(minimap)).intValue();
-                            out.add(new SnowGuiRect(x, y, width, height, false, 3));
+                            // The rendered interface rectangle includes the frame shadow; inset the cap so it sits on
+                            // the frame edge.
+                            out.add(new SnowGuiRect(x + 3, y + 2, Math.max(8, width - 6), height, false, 2));
                             return;
                         }
                     }
@@ -147,7 +149,7 @@ public final class XaeroSnowBridge {
                 y = 5;
             }
 
-            out.add(new SnowGuiRect(x, y, boxPixels, boxPixels, false, 3));
+            out.add(new SnowGuiRect(x + 3, y + 2, Math.max(8, boxPixels - 6), boxPixels, false, 2));
         } catch (Throwable ignored) {
             // Never disrupt HUD rendering if Xaero's internal API differs.
         }

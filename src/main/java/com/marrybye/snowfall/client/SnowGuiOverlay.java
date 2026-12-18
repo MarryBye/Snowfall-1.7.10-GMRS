@@ -251,15 +251,15 @@ public final class SnowGuiOverlay {
 
             int drawX = areaLeft + x;
             int top = bottom - height;
-            rect(tessellator, drawX, top, drawX + 1, bottom, bodyShade(x));
-            rect(tessellator, drawX, top, drawX + 1, top + 1, SNOW_SURFACE);
+            rectClipped(tessellator, drawX, top, drawX + 1, bottom, bodyShade(x));
+            rectClipped(tessellator, drawX, top, drawX + 1, top + 1, SNOW_SURFACE);
             if (height > 1) {
-                rect(tessellator, drawX, bottom - 1, drawX + 1, bottom, SNOW_SHADOW);
+                rectClipped(tessellator, drawX, bottom - 1, drawX + 1, bottom, SNOW_SHADOW);
             }
 
             int rightHeight = x + 1 < areaWidth ? Math.min(accumulation[x + 1], maximum) : 0;
             if (height > rightHeight) {
-                rect(tessellator, drawX, top, drawX + 1, bottom - rightHeight, SNOW_EDGE);
+                rectClipped(tessellator, drawX, top, drawX + 1, bottom - rightHeight, SNOW_EDGE);
             }
         }
     }
@@ -280,8 +280,48 @@ public final class SnowGuiOverlay {
             int size = flake.size;
             int drawX = (int) Math.floor(flake.x);
             int drawY = (int) Math.floor(flake.y);
-            rect(tessellator, drawX, drawY, drawX + size, drawY + size, FLAKE_COLOR);
+            if (!SnowGuiElements.isRectOccluded(drawX, drawY, size, size)) {
+                rect(tessellator, drawX, drawY, drawX + size, drawY + size, FLAKE_COLOR);
+            }
         }
+    }
+
+    private static void rectClipped(Tessellator tessellator, int left, int top, int right, int bottom, int color) {
+        List<SnowGuiRect> occluding = SnowGuiElements.occludingRects();
+        if (occluding.isEmpty()) {
+            rect(tessellator, left, top, right, bottom, color);
+            return;
+        }
+        rectClippedAt(tessellator, left, top, right, bottom, color, occluding, 0);
+    }
+
+    private static void rectClippedAt(Tessellator tessellator, int left, int top, int right, int bottom, int color,
+        List<SnowGuiRect> occluding, int idx) {
+        if (bottom <= top || right <= left) {
+            return;
+        }
+        for (int i = idx, n = occluding.size(); i < n; i++) {
+            SnowGuiRect occ = occluding.get(i);
+            if (right <= occ.x || left >= occ.x + occ.width || bottom <= occ.y || top >= occ.y + occ.height) {
+                continue;
+            }
+            if (occ.y > top) {
+                rectClippedAt(tessellator, left, top, right, Math.min(bottom, occ.y), color, occluding, i + 1);
+            }
+            if (occ.y + occ.height < bottom) {
+                rectClippedAt(
+                    tessellator,
+                    left,
+                    Math.max(top, occ.y + occ.height),
+                    right,
+                    bottom,
+                    color,
+                    occluding,
+                    i + 1);
+            }
+            return;
+        }
+        rect(tessellator, left, top, right, bottom, color);
     }
 
     private static void rect(Tessellator tessellator, int left, int top, int right, int bottom, int color) {

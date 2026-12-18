@@ -2,6 +2,7 @@ package com.marrybye.snowfall.mixins.client;
 
 import java.util.List;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.inventory.Container;
@@ -65,5 +66,15 @@ public class MixinGuiContainer implements IGuiContainerBounds, IGuiContainerSlot
             shift = At.Shift.AFTER))
     private void snowfall$drawSlotCaps(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
         SnowGuiElements.renderSlotCaps((GuiScreen) (Object) this, guiLeft, guiTop);
+    }
+
+    @Inject(method = "drawScreen", at = @At("RETURN"))
+    private void snowfall$protectHeldStack(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc != null && mc.thePlayer != null
+            && mc.thePlayer.inventory != null
+            && mc.thePlayer.inventory.getItemStack() != null) {
+            SnowGuiElements.addOccludingRect(mouseX - 8, mouseY - 8, 16, 16);
+        }
     }
 }

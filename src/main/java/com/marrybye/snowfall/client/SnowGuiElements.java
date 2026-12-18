@@ -40,6 +40,7 @@ public final class SnowGuiElements {
     private static final int TEXTURE_WIDTH = 32;
 
     private static final List<SnowGuiRect> CAPTURED = new ArrayList<SnowGuiRect>();
+    private static final List<SnowGuiRect> OCCLUDING = new ArrayList<SnowGuiRect>();
     private static final List<SnowGuiRect> RECTS = new ArrayList<SnowGuiRect>();
     private static final List<SnowGuiRect> SLOT_RECTS = new ArrayList<SnowGuiRect>();
     private static final List<SnowGuiRect> HUD_RECTS = new ArrayList<SnowGuiRect>();
@@ -59,9 +60,37 @@ public final class SnowGuiElements {
 
     private SnowGuiElements() {}
 
-    /** Clears the rectangles collected by text field and custom screen hooks for the frame that is starting. */
+    /**
+     * Clears the rectangles collected by text field, tooltip and custom screen hooks for the frame that is starting.
+     */
     public static void beginFrame() {
         CAPTURED.clear();
+        OCCLUDING.clear();
+    }
+
+    /**
+     * Marks a foreground rectangle (such as a hover tooltip or dragged item stack) that snow caps, flakes and banks
+     * must never paint over during the current frame.
+     */
+    public static void addOccludingRect(int x, int y, int width, int height) {
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        OCCLUDING.add(new SnowGuiRect(x, y, width, height, false));
+    }
+
+    public static List<SnowGuiRect> occludingRects() {
+        return OCCLUDING;
+    }
+
+    public static boolean isRectOccluded(int x, int y, int width, int height) {
+        for (int i = 0, n = OCCLUDING.size(); i < n; i++) {
+            SnowGuiRect occ = OCCLUDING.get(i);
+            if (x + width > occ.x && x < occ.x + occ.width && y + height > occ.y && y < occ.y + occ.height) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -75,7 +104,7 @@ public final class SnowGuiElements {
         CAPTURED.add(new SnowGuiRect(x, y, width, height, false));
     }
 
-    /** Called by the GuiTextField mixin for every text box that was actually drawn this frame. */
+    /** Called by the GuiTextField mixin for every framed text box that was actually drawn this frame. */
     public static void captureTextField(int x, int y, int width, int height) {
         if (width <= 0 || height <= 0) {
             return;
@@ -253,7 +282,9 @@ public final class SnowGuiElements {
                 }
                 int drawX = guiLeft + tabX;
                 int drawY = guiTop - 28;
-                RECTS.add(new SnowGuiRect(drawX, drawY, 28, 28, false, 4));
+                // The creative tab sprite has a rounded, transparent top; inset the cap so it sits on the tab body
+                // instead of floating above the icon row.
+                RECTS.add(new SnowGuiRect(drawX + 2, drawY + 3, 24, 28, false, 3));
                 if (tab.getTabIndex() == selectedIndex) {
                     selectedTopTabX = drawX;
                 }
@@ -308,8 +339,8 @@ public final class SnowGuiElements {
             Tessellator tessellator = Tessellator.instance;
             tessellator.startDrawingQuads();
             tessellator.setColorRGBA_F(1.0F, 1.0F, 1.0F, 1.0F);
-            for (SnowGuiRect rect : rects) {
-                drawCap(tessellator, screenWidth, screenHeight, rect);
+            for (int i = 0, n = rects.size(); i < n; i++) {
+                drawCap(tessellator, screenWidth, screenHeight, rects, rects.get(i));
             }
             tessellator.draw();
         } finally {
@@ -317,7 +348,8 @@ public final class SnowGuiElements {
         }
     }
 
-    private static void drawCap(Tessellator tessellator, int screenWidth, int screenHeight, SnowGuiRect rect) {
+    private static void drawCap(Tessellator tessellator, int screenWidth, int screenHeight, List<SnowGuiRect> allRects,
+        SnowGuiRect rect) {
         if (!SEEN.add(rect.key())) {
             return;
         }
@@ -328,24 +360,129 @@ public final class SnowGuiElements {
             return;
         }
 
-        int capHeight = rect.capHeight > 0 ? rect.capHeight
-            : rect.textField ? 2 : Math.max(2, Math.min(6, 2 + rect.height / 8));
-        capHeight = Math.min(capHeight, rect.height);
-        int y0 = Math.max(0, rect.y);
-        int y1 = Math.min(screenHeight, rect.y + capHeight);
+        int capY;
+        int capHeight;
+        if (rect.capHeight > 0) {
+            capY = rect.y;
+            capHeight = Math.min(rect.capHeight, rect.height);
+        } else if (rect.textField) {
+            capY = rect.y;
+            capHeight = Math.min(2, rect.height);
+        } else if (rect.height < 12) {
+            return;
+        } else if (rect.height >= 48) {
+            // Panels and container windows: perch on the top border so inner padding and container titles stay clear.
+            capHeight = 4;
+            capY = rect.y - 2;
+        } else if (rect.height >= 18) {
+            // Standard 20px buttons, toggles and input fields: sit on the border/bevel above icons, knobs and text.
+            capHeight = 3;
+            capY = rect.y - 1;
+        } else {
+            // Compact 12..17px buttons: 2px cap strictly on the top border.
+            capHeight = 2;
+            capY = rect.y - 1;
+        }
+
+        int y0 = Math.max(0, capY);
+        int y1 = Math.min(screenHeight, capY + capHeight);
         if (y1 <= y0) {
             return;
         }
 
-        float uOffset = Math.abs(rect.x * 5 + rect.y * 3) % TEXTURE_WIDTH;
-        float u0 = (uOffset + (x0 - rect.x)) / TEXTURE_WIDTH;
-        float u1 = (uOffset + (x1 - rect.x)) / TEXTURE_WIDTH;
-        float v0 = (y0 - rect.y) / (float) capHeight;
-        float v1 = (y1 - rect.y) / (float) capHeight;
+        boolean checkShelter = rect.capHeight == 0;
+        emitClippedSpan(
+            tessellator,
+            rect,
+            capY,
+            capHeight,
+            x0,
+            x1,
+            y0,
+            y1,
+            allRects,
+            checkShelter ? 0 : allRects.size(),
+            0);
+    }
 
-        tessellator.addVertexWithUV(x0, y1, 0.0D, u0, v1);
-        tessellator.addVertexWithUV(x1, y1, 0.0D, u1, v1);
-        tessellator.addVertexWithUV(x1, y0, 0.0D, u1, v0);
-        tessellator.addVertexWithUV(x0, y0, 0.0D, u0, v0);
+    private static void emitClippedSpan(Tessellator tessellator, SnowGuiRect rect, int capY, int capHeight, int sx0,
+        int sx1, int y0, int y1, List<SnowGuiRect> allRects, int shelterIdx, int occIdx) {
+        if (sx1 <= sx0) {
+            return;
+        }
+
+        for (int i = shelterIdx, n = allRects.size(); i < n; i++) {
+            SnowGuiRect other = allRects.get(i);
+            if (other == rect || other.capHeight > 0) {
+                continue;
+            }
+            // Skip spans where another element sits flush directly above this top border (<= 2px gap), e.g. stacked
+            // trade or state buttons. Do not treat an enclosing parent panel as a flush roof.
+            int otherBottom = other.y + other.height;
+            if (otherBottom >= rect.y - 2 && otherBottom <= rect.y + 2) {
+                int ox0 = other.x;
+                int ox1 = other.x + other.width;
+                if (ox1 > sx0 && ox0 < sx1) {
+                    if (ox0 > sx0) {
+                        emitClippedSpan(tessellator, rect, capY, capHeight, sx0, ox0, y0, y1, allRects, i + 1, occIdx);
+                    }
+                    if (ox1 < sx1) {
+                        emitClippedSpan(tessellator, rect, capY, capHeight, ox1, sx1, y0, y1, allRects, i + 1, occIdx);
+                    }
+                    return;
+                }
+            }
+        }
+
+        for (int i = occIdx, n = OCCLUDING.size(); i < n; i++) {
+            SnowGuiRect occ = OCCLUDING.get(i);
+            if (y1 <= occ.y || y0 >= occ.y + occ.height) {
+                continue;
+            }
+            int ox0 = occ.x;
+            int ox1 = occ.x + occ.width;
+            if (ox1 > sx0 && ox0 < sx1) {
+                if (ox0 > sx0) {
+                    emitClippedSpan(
+                        tessellator,
+                        rect,
+                        capY,
+                        capHeight,
+                        sx0,
+                        ox0,
+                        y0,
+                        y1,
+                        allRects,
+                        allRects.size(),
+                        i + 1);
+                }
+                if (ox1 < sx1) {
+                    emitClippedSpan(
+                        tessellator,
+                        rect,
+                        capY,
+                        capHeight,
+                        ox1,
+                        sx1,
+                        y0,
+                        y1,
+                        allRects,
+                        allRects.size(),
+                        i + 1);
+                }
+                return;
+            }
+        }
+
+        float uOffset = Math.abs(rect.x * 5 + rect.y * 3) % TEXTURE_WIDTH;
+        float u0 = (uOffset + (sx0 - rect.x)) / TEXTURE_WIDTH;
+        float u1 = (uOffset + (sx1 - rect.x)) / TEXTURE_WIDTH;
+        float v0 = (y0 - capY) / (float) capHeight;
+        float v1 = (y1 - capY) / (float) capHeight;
+
+        tessellator.addVertexWithUV(sx0, y1, 0.0D, u0, v1);
+        tessellator.addVertexWithUV(sx1, y1, 0.0D, u1, v1);
+        tessellator.addVertexWithUV(sx1, y0, 0.0D, u1, v0);
+        tessellator.addVertexWithUV(sx0, y0, 0.0D, u0, v0);
     }
 }

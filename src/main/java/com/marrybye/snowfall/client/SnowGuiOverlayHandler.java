@@ -1,5 +1,6 @@
 package com.marrybye.snowfall.client;
 
+import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraftforge.client.event.GuiScreenEvent.DrawScreenEvent;
@@ -28,7 +29,7 @@ public class SnowGuiOverlayHandler {
     @SubscribeEvent
     public void onDrawScreenPost(DrawScreenEvent.Post event) {
         GuiScreen screen = event.gui;
-        if (screen == null || !Config.enabled) {
+        if (screen == null || !Config.enabled || screen instanceof GuiChat) {
             return;
         }
         if (!(screen instanceof GuiContainer) && !Config.guiSnowAllScreens) {

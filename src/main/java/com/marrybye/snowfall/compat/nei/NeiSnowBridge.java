@@ -122,11 +122,12 @@ public final class NeiSnowBridge {
         }
         String className = widget.getClass()
             .getName();
-        // Text widgets are capped by the GuiTextField mixin. Labels and zoom previews have no background to sit on.
-        if (className.endsWith(".Label") || className.endsWith(".TextField")
-            || className.endsWith(".SearchField")
-            || className.endsWith(".ItemQuantityField")
-            || className.endsWith(".ItemZoom")) {
+        // Labels, zoom previews and borderless item grids have no outer frame for snow to perch on.
+        if (className.endsWith(".Label") || className.endsWith(".ItemQuantityField")
+            || className.endsWith(".ItemZoom")
+            || className.endsWith(".ItemPanel")
+            || className.endsWith(".BookmarkPanel")
+            || className.endsWith(".PresetsWidget")) {
             return;
         }
 
