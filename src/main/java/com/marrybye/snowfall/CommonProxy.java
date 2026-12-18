@@ -24,9 +24,7 @@ public class CommonProxy {
 
     public void preInit(FMLPreInitializationEvent event) {
         Config.synchronizeConfiguration(event.getSuggestedConfigurationFile());
-        SnowfallTemperatureModifier temperatureModifier = new SnowfallTemperatureModifier();
-        WorldClimate.registerModifier(temperatureModifier);
-        WorldClimate.registerClientModifier(temperatureModifier);
+        WorldClimate.registerModifier(new SnowfallTemperatureModifier());
         SnowfallNetwork.init();
         ModBlocks.init();
         ModItems.init();

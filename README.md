@@ -29,7 +29,10 @@ mandatory: the mod does not work without it.
 | MBUI | 1.3.1 | [GitHub releases](https://github.com/MarryBye/MBUI-1.7.10-GMRS/releases) |
 | WorldClimateController | 0.1.0 | [GitHub releases](https://github.com/MarryBye/WorldClimateController-1.7.10-GMRS/releases) |
 
-lwjgl3ify provides the Java 25 runtime and UniMixins provides Mixin; neither can be skipped. MBUI and WorldClimateController are our own
+WorldClimateController owns the single temperature map, snow/freezing decisions, client weather temperature hook and
+seasonal modifier registry; Snowfall registers its absolute-winter mode as a WCC temperature modifier and owns the
+seasonal snow coverage, powder snow, tinting and rendering on top of those decisions. lwjgl3ify provides the Java 25
+runtime and UniMixins provides Mixin; neither can be skipped. MBUI and WorldClimateController are our own
 library, so download the release jar rather than adding it as a Gradle dependency.
 
 Optional integrations: Not Enough Items, Backhand, Et Futurum Requiem and Xaero's Minimap. They are detected at

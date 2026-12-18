@@ -3,14 +3,13 @@ package com.marrybye.snowfall.common.world;
 import net.minecraft.world.World;
 
 import com.marrybye.snowfall.Config;
-import com.marrybye.worldclimatecontroller.api.ClientTemperatureModifier;
 import com.marrybye.worldclimatecontroller.api.TemperatureModifier;
 
 /**
  * Absolute winter as a WCC temperature modifier. Snowfall no longer owns a separate temperature formula: WCC remains
- * the single temperature source and applies this modifier to world and client weather queries.
+ * the single temperature source and applies this modifier to world snow/freezing and client weather queries.
  */
-public final class SnowfallTemperatureModifier implements TemperatureModifier, ClientTemperatureModifier {
+public final class SnowfallTemperatureModifier implements TemperatureModifier {
 
     @Override
     public float modifyTemperature(World world, int blockX, int blockY, int blockZ, float baseTemperature) {
@@ -22,10 +21,5 @@ public final class SnowfallTemperatureModifier implements TemperatureModifier, C
             return -1.0F;
         }
         return baseTemperature;
-    }
-
-    @Override
-    public float modifyTemperature(float temperature, int height) {
-        return Config.enabled && Config.absoluteWinter ? 0.0F : temperature;
     }
 }
