@@ -87,19 +87,25 @@ public final class SnowSupport {
     }
 
     public static boolean isSnowyBiome(IBlockAccess world, int x, int y, int z) {
+        return isSnowyBiome(world, world instanceof World ? (World) world : null, x, y, z);
+    }
+
+    private static boolean isSnowyBiome(IBlockAccess access, World knownWorld, int x, int y, int z) {
         if (!Config.enabled) {
             return false;
         }
-        if (world instanceof World) {
-            World w = (World) world;
-            if (w.provider.dimensionId != 0 || w.provider.hasNoSky) {
+        World world = access instanceof World ? (World) access : knownWorld;
+        if (world != null) {
+            if (world.provider.dimensionId != 0 || world.provider.hasNoSky) {
                 return false;
             }
-            if (isAbsoluteWinter(w)) {
+            if (isAbsoluteWinter(world)) {
                 return true;
             }
         }
-        BiomeGenBase biome = world.getBiomeGenForCoords(x, z);
+        // IBlockAccess.getBiomeGenForCoords is @SideOnly(CLIENT) and stripped from the dedicated server runtime, so
+        // server and World callers must go through World. ChunkCache/WorldSlice fallback only runs on the client.
+        BiomeGenBase biome = world != null ? world.getBiomeGenForCoords(x, z) : access.getBiomeGenForCoords(x, z);
         if (biome == null) {
             return false;
         }
@@ -497,15 +503,15 @@ public final class SnowSupport {
                 return true;
             }
         }
-        if (isSnowyBiome(access, x, y, z)) {
+        if (isSnowyBiome(access, weatherWorld, x, y, z)) {
             return true;
         }
         // A tree standing on a biome border used to have one half frosted and the other half green because every
         // leaf looked only at its own column. Treat a column touching a snowy biome as snowy too so the transition
         // is continuous.
-        return isSnowyBiome(access, x - 1, y, z) || isSnowyBiome(access, x + 1, y, z)
-            || isSnowyBiome(access, x, y, z - 1)
-            || isSnowyBiome(access, x, y, z + 1);
+        return isSnowyBiome(access, weatherWorld, x - 1, y, z) || isSnowyBiome(access, weatherWorld, x + 1, y, z)
+            || isSnowyBiome(access, weatherWorld, x, y, z - 1)
+            || isSnowyBiome(access, weatherWorld, x, y, z + 1);
     }
 
     /**
@@ -513,7 +519,9 @@ public final class SnowSupport {
      * search so indoor foliage stays green.
      */
     private static int columnSnowState(IBlockAccess access, int x, int y, int z) {
-        int max = Math.min(access.getHeight(), y + 40);
+        // IBlockAccess.getHeight is @SideOnly(CLIENT); World.getHeight exists on both sides.
+        int height = access instanceof World ? ((World) access).getHeight() : access.getHeight();
+        int max = Math.min(height, y + 40);
         for (int yy = y + 1; yy < max; yy++) {
             Block block = access.getBlock(x, yy, z);
             if (block == Blocks.snow || block == Blocks.snow_layer) {
