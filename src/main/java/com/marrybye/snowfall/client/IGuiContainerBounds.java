@@ -10,4 +10,6 @@ public interface IGuiContainerBounds {
     int snowfall$guiWidth();
 
     int snowfall$guiHeight();
+
+    boolean snowfall$inForegroundLayer();
 }

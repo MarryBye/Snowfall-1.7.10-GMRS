@@ -41,7 +41,7 @@ public final class SnowBakedData {
     public static void invalidate(int x, int y, int z) {
         long key = SnowLogging.key(x, y, z);
         BAKED.remove(key);
-        if (com.marrybye.snowfall.common.world.SnowClientData.get(x, y, z) > 0) {
+        if (SnowClientData.get(x, y, z) > 0) {
             UNBAKED.add(key);
             trackChunk(x, z, key);
         } else {

@@ -1,5 +1,7 @@
 package com.marrybye.snowfall.client;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 import net.minecraft.block.Block;
@@ -15,19 +17,18 @@ import net.minecraftforge.client.event.RenderWorldLastEvent;
 import org.lwjgl.opengl.GL11;
 
 import com.marrybye.snowfall.Config;
-import com.marrybye.snowfall.common.world.SnowClientData;
 import com.marrybye.snowfall.common.world.SnowLogging;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 /**
  * Real snowlogging mode: draws the visual snow layer stored in {@link SnowClientData} over the untouched original
- * block.
- * The block itself never changes, so fence connections, door logic, chest inventories and anvils keep working.
+ * block. The block itself never changes, so fence connections, door logic, chest inventories and anvils keep working.
  */
 public class SnowOverlayRenderer {
 
     private static final double MAX_DISTANCE_SQ = 64.0D * 64.0D;
+    private final List<Long> visibleKeys = new ArrayList<Long>();
 
     @SubscribeEvent
     public void onRenderWorldLast(RenderWorldLastEvent event) {
@@ -42,6 +43,37 @@ public class SnowOverlayRenderer {
         World world = minecraft.theWorld;
         Entity view = minecraft.renderViewEntity;
         if (world == null || view == null) {
+            return;
+        }
+
+        // Check first whether anything actually needs drawing before touching GL state, texture binding and lightmap.
+        visibleKeys.clear();
+        for (Long keyObj : unbaked) {
+            long key = keyObj.longValue();
+            int x = SnowLogging.xFromKey(key);
+            int y = SnowLogging.yFromKey(key);
+            int z = SnowLogging.zFromKey(key);
+            int layers = SnowClientData.get(x, y, z);
+            if (layers <= 0) {
+                continue;
+            }
+            double dx = x + 0.5D - view.posX;
+            double dy = y + 0.5D - view.posY;
+            double dz = z + 0.5D - view.posZ;
+            if (dx * dx + dy * dy + dz * dz > MAX_DISTANCE_SQ) {
+                continue;
+            }
+            Block block = world.getBlock(x, y, z);
+            int meta = world.getBlockMetadata(x, y, z);
+            if (block == Blocks.snow_layer || !SnowLogging.canHoldSnow(block, meta)) {
+                continue;
+            }
+            if (SnowBakedData.isBaked(x, y, z)) {
+                continue;
+            }
+            visibleKeys.add(keyObj);
+        }
+        if (visibleKeys.isEmpty()) {
             return;
         }
 
@@ -65,30 +97,16 @@ public class SnowOverlayRenderer {
         Tessellator tessellator = Tessellator.instance;
         SnowShaderCompat.beginOverlay();
         tessellator.startDrawingQuads();
-        for (Long keyObj : unbaked) {
-            long key = keyObj;
+        for (int i = 0; i < visibleKeys.size(); i++) {
+            long key = visibleKeys.get(i)
+                .longValue();
             int x = SnowLogging.xFromKey(key);
             int y = SnowLogging.yFromKey(key);
             int z = SnowLogging.zFromKey(key);
             int layers = SnowClientData.get(x, y, z);
-            if (layers <= 0) {
-                continue;
+            if (layers > 0) {
+                SnowRenderUtil.render(world, x, y, z, layers);
             }
-            double dx = x + 0.5D - view.posX;
-            double dy = y + 0.5D - view.posY;
-            double dz = z + 0.5D - view.posZ;
-            if (dx * dx + dy * dy + dz * dz > MAX_DISTANCE_SQ) {
-                continue;
-            }
-            Block block = world.getBlock(x, y, z);
-            int meta = world.getBlockMetadata(x, y, z);
-            if (block == Blocks.snow_layer || !SnowLogging.canHoldSnow(block, meta)) {
-                continue;
-            }
-            if (SnowBakedData.isBaked(x, y, z)) {
-                continue;
-            }
-            SnowRenderUtil.render(world, x, y, z, layers);
         }
         tessellator.draw();
         SnowShaderCompat.endOverlay();

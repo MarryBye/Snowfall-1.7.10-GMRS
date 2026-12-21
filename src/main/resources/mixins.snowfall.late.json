@@ -1,0 +1,11 @@
+{
+    "required": false,
+    "minVersion": "0.8.7",
+    "package": "com.marrybye.snowfall.mixins.late",
+    "refmap": "mixins.snowfall.refmap.json",
+    "target": "@env(DEFAULT)",
+    "compatibilityLevel": "JAVA_8",
+    "mixins": [],
+    "client": [],
+    "server": []
+}

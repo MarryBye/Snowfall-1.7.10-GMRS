@@ -1,52 +1,45 @@
 package com.marrybye.snowfall.common.world;
 
-import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockAnvil;
-import net.minecraft.block.BlockBush;
-import net.minecraft.block.BlockChest;
-import net.minecraft.block.BlockCrops;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockDoublePlant;
-import net.minecraft.block.BlockEnderChest;
-import net.minecraft.block.BlockFence;
 import net.minecraft.block.BlockFenceGate;
-import net.minecraft.block.BlockNetherWart;
-import net.minecraft.block.BlockPane;
-import net.minecraft.block.BlockStem;
-import net.minecraft.block.BlockWall;
+import net.minecraft.block.BlockSlab;
+import net.minecraft.block.BlockStairs;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.common.IPlantable;
+import net.minecraft.world.WorldServer;
 
 import com.marrybye.snowfall.Config;
+import com.marrybye.snowfall.Snowfall;
 import com.marrybye.snowfall.common.network.SnowLayerMessage;
 import com.marrybye.snowfall.common.network.SnowfallNetwork;
 
-import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.network.NetworkRegistry;
 
 /**
  * Visual snowlogging with persistent state. 1.7.10 has exactly one block per position, so a real extra snow block
- * cannot coexist with the plant, fence, door, anvil or chest. Instead the original block stays untouched and the snow
- * depth is stored in a per-world map ({@link SnowLoggingData}). The client receives the map over the network and draws
- * a
- * snow layer over the block. This keeps fence connections, door logic, chest inventories, anvils and redstone intact.
+ * cannot coexist with the plant, fence, slab, stair, door, anvil or chest. Instead the original block stays untouched
+ * and the snow depth is stored in the loaded chunk's compact {@link SnowChunkStorage} entry, serialized to the chunk's
+ * own NBT tag. The client receives the map over the network and draws a snow layer over the block. This keeps fence
+ * connections, door logic, chest inventories, anvils and redstone intact.
  */
 public final class SnowLogging {
 
     public static final int MAX_LAYERS = 8;
     private static final int CLEANUP_CHUNKS_PER_PASS = 16;
-    private static int cleanupCursor;
+    private static final Map<Integer, Integer> CLEANUP_CURSORS = new HashMap<Integer, Integer>();
 
     private SnowLogging() {}
 
@@ -54,35 +47,11 @@ public final class SnowLogging {
      * Blocks that may carry the visual snow layer. Tile entities are allowed here: the block itself is not replaced.
      */
     public static boolean canHoldSnow(Block block, int metadata) {
-        if (block == null || block == Blocks.air) {
-            return false;
-        }
-        if (block instanceof BlockBush) {
-            return !(block instanceof BlockCrops || block instanceof BlockStem || block instanceof BlockNetherWart);
-        }
-        if (block instanceof IPlantable && block.getMaterial() == Material.plants && !block.isOpaqueCube()) {
-            return !(block instanceof BlockCrops || block instanceof BlockStem || block instanceof BlockNetherWart);
-        }
-        return block instanceof BlockFence || block instanceof BlockFenceGate
-            || block instanceof BlockWall
-            || block instanceof BlockPane
-            || block instanceof BlockDoor
-            || block instanceof BlockAnvil
-            || block instanceof BlockChest
-            || block instanceof BlockEnderChest;
+        return SnowBlockRegistry.canHoldSnow(block, metadata);
     }
 
-    public static boolean isSnowloggable(Block block) {
-        return canHoldSnow(block, 0);
-    }
-
-    public static boolean isSnowloggable(Block block, int metadata) {
-        return canHoldSnow(block, metadata);
-    }
-
-    /** Adds one visual snow layer to the block without a sound. Used by weather and world generation. */
-    public static boolean snowlog(World world, int x, int y, int z) {
-        return snowlog(world, x, y, z, false, true);
+    public static int maxLayersForBlock(Block block, int metadata) {
+        return SnowBlockRegistry.maxLayersForBlock(block, metadata);
     }
 
     /** Adds one visual snow layer to the block. The block itself is never modified. */
@@ -103,12 +72,13 @@ public final class SnowLogging {
         if (!canHoldSnow(block, metadata)) {
             return false;
         }
-        SnowLoggingData data = SnowLoggingData.get(world);
-        int layers = data.get(x, y, z);
-        if (layers >= Math.min(MAX_LAYERS, Config.snowMaxLayers)) {
+        int layers = SnowChunkStorage.getLayers(world.provider.dimensionId, x, y, z);
+        if (layers >= maxLayersForBlock(block, metadata)) {
             return false;
         }
-        data.set(x, y, z, layers + 1);
+        if (!SnowChunkStorage.setLayers(world, x, y, z, layers + 1)) {
+            return false;
+        }
         if (sendSync) {
             sync(world, x, y, z);
         }
@@ -130,13 +100,11 @@ public final class SnowLogging {
         if (world.isRemote) {
             return;
         }
-        SnowLoggingData data = SnowLoggingData.get(world);
-        int clamped = Math.max(0, Math.min(Math.min(MAX_LAYERS, Config.snowMaxLayers), layers));
-        if (clamped <= 0) {
-            data.remove(x, y, z);
-        } else {
-            data.set(x, y, z, clamped);
-        }
+        Block block = world.getBlock(x, y, z);
+        int metadata = world.getBlockMetadata(x, y, z);
+        int max = maxLayersForBlock(block, metadata);
+        int clamped = Math.max(0, Math.min(max, layers));
+        SnowChunkStorage.setLayers(world, x, y, z, clamped);
         sync(world, x, y, z);
     }
 
@@ -145,19 +113,13 @@ public final class SnowLogging {
         if (access instanceof World) {
             World world = (World) access;
             if (world.isRemote) {
-                return SnowClientData.get(x, y, z);
+                return Snowfall.proxy.getClientSnowLayers(x, y, z);
             }
-            return SnowLoggingData.get(world)
-                .get(x, y, z);
+            return SnowChunkStorage.getLayers(world.provider.dimensionId, x, y, z);
         }
         // Chunk rendering hands RenderBlocks a ChunkCache rather than the World. The client snow map is global, so it
-        // can still answer correctly for these read-only lookups.
-        if (FMLCommonHandler.instance()
-            .getSide()
-            .isClient()) {
-            return SnowClientData.get(x, y, z);
-        }
-        return 0;
+        // can still answer correctly for these read-only lookups; the server proxy returns zero.
+        return Snowfall.proxy.getClientSnowLayers(x, y, z);
     }
 
     /** Removes one layer silently. Used by automatic melting. */
@@ -170,16 +132,11 @@ public final class SnowLogging {
         if (world.isRemote) {
             return false;
         }
-        SnowLoggingData data = SnowLoggingData.get(world);
-        int layers = data.get(x, y, z);
+        int layers = SnowChunkStorage.getLayers(world.provider.dimensionId, x, y, z);
         if (layers <= 0) {
             return false;
         }
-        if (layers <= 1) {
-            data.remove(x, y, z);
-        } else {
-            data.set(x, y, z, layers - 1);
-        }
+        SnowChunkStorage.setLayers(world, x, y, z, layers - 1);
         sync(world, x, y, z);
         if (playSound) {
             world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "dig.snow", 1.0F, 1.0F);
@@ -212,23 +169,6 @@ public final class SnowLogging {
     }
 
     /**
-     * Removes a broken block's visual snow. The caller can turn the returned layer count into a real snow layer after
-     * the broken block has actually left the world.
-     */
-    public static int takeLayers(World world, int x, int y, int z) {
-        if (world.isRemote) {
-            return 0;
-        }
-        SnowLoggingData data = SnowLoggingData.get(world);
-        int layers = data.get(x, y, z);
-        if (layers > 0) {
-            data.remove(x, y, z);
-            sync(world, x, y, z);
-        }
-        return layers;
-    }
-
-    /**
      * Removes a broken block's visual snow without immediately syncing 0 to clients, allowing the caller to place a
      * real snow layer in the same tick without a 1-tick empty flash.
      */
@@ -236,76 +176,112 @@ public final class SnowLogging {
         if (world.isRemote) {
             return 0;
         }
-        SnowLoggingData data = SnowLoggingData.get(world);
-        int layers = data.get(x, y, z);
+        int layers = SnowChunkStorage.getLayers(world.provider.dimensionId, x, y, z);
         if (layers > 0) {
-            data.remove(x, y, z);
+            SnowChunkStorage.setLayers(world, x, y, z, 0);
         }
         return layers;
     }
 
+    /**
+     * Collision box of the visual snow layer at a snowlogged position, or null when the position adds no collision.
+     * Open doors and fence gates never block passage, and one snow layer has no collision (matching vanilla).
+     */
+    public static AxisAlignedBB getCollisionBox(World world, int x, int y, int z) {
+        if (!Config.enabled || !Config.snowLogging || !Config.realSnowLogging) {
+            return null;
+        }
+        Block block = world.getBlock(x, y, z);
+        int meta = world.getBlockMetadata(x, y, z);
+        if (!canHoldSnow(block, meta)) {
+            return null;
+        }
+        if (block instanceof BlockDoor && ((BlockDoor) block).func_150015_f(world, x, y, z)) {
+            return null;
+        }
+        if (block instanceof BlockFenceGate && BlockFenceGate.isFenceGateOpen(meta)) {
+            return null;
+        }
+        int layers = SnowChunkStorage.getLayers(world.provider.dimensionId, x, y, z);
+        if (layers <= 0) {
+            return null;
+        }
+        double base = 0.0D;
+        if (block instanceof BlockSlab && !block.isOpaqueCube() && (meta & 8) == 0
+            || block instanceof BlockStairs && (meta & 4) == 0) {
+            base = 0.5D;
+        }
+        double top = Math.min(base > 0.0D ? 1.0D : 0.875D, base + Math.max(0, layers - 1) * 0.125D);
+        if (top <= base + 0.0001D) {
+            return null;
+        }
+        return AxisAlignedBB.getBoundingBox(x, y + base, z, x + 1.0D, y + top, z + 1.0D);
+    }
+
     /** Removes map entries whose block is gone, converting the snow into a real layer where possible. */
     public static void cleanup(World world) {
-        if (world.isRemote) {
+        if (world.isRemote || !Config.enabled || !Config.snowLogging) {
             return;
         }
-        SnowLoggingData data = SnowLoggingData.get(world);
-        if (data.chunkKeys()
-            .isEmpty()) {
-            return;
-        }
-        List<Long> keys = new ArrayList<Long>(data.chunkKeys());
+        int dimensionId = world.provider.dimensionId;
+        List<Long> keys = SnowChunkStorage.snowyChunkKeys(dimensionId);
         int total = keys.size();
-        int checked = 0;
-        if (cleanupCursor >= total) {
-            cleanupCursor = 0;
+        if (total == 0) {
+            CLEANUP_CURSORS.put(Integer.valueOf(dimensionId), Integer.valueOf(0));
+            return;
         }
-        int limit = Math.min(total, CLEANUP_CHUNKS_PER_PASS);
-        for (int scanned = 0; scanned < total && checked < limit; scanned++) {
-            int idx = (cleanupCursor + scanned) % total;
-            long cKey = keys.get(idx);
-            int chunkX = chunkXFromKey(cKey);
-            int chunkZ = chunkZFromKey(cKey);
+        Integer cursorObj = CLEANUP_CURSORS.get(Integer.valueOf(dimensionId));
+        int cursor = cursorObj == null ? 0 : cursorObj.intValue();
+        if (cursor < 0 || cursor >= total) {
+            cursor = 0;
+        }
+        int scanned = 0;
+        int checked = 0;
+        while (scanned < total && checked < CLEANUP_CHUNKS_PER_PASS) {
+            int index = (cursor + scanned) % total;
+            scanned++;
+            long chunkKey = keys.get(index)
+                .longValue();
+            int chunkX = chunkXFromKey(chunkKey);
+            int chunkZ = chunkZFromKey(chunkKey);
             if (!world.getChunkProvider()
                 .chunkExists(chunkX, chunkZ)) {
                 continue;
             }
             checked++;
-            Map<Long, Integer> chunk = data.getChunkEntriesByKey(cKey);
+            SnowChunkStorage.ChunkSnow chunk = SnowChunkStorage.getChunk(dimensionId, chunkX, chunkZ);
             if (chunk == null || chunk.isEmpty()) {
-                data.removeEmptyChunk(cKey);
                 continue;
             }
-            Iterator<Map.Entry<Long, Integer>> iterator = chunk.entrySet()
-                .iterator();
-            while (iterator.hasNext()) {
-                Map.Entry<Long, Integer> entry = iterator.next();
-                long key = entry.getKey();
-                int x = xFromKey(key);
-                int y = yFromKey(key);
-                int z = zFromKey(key);
+            int[] packed = chunk.toPackedArray();
+            for (int value : packed) {
+                int layers = value & 15;
+                if (layers <= 0) {
+                    continue;
+                }
+                int localPos = value >>> 4;
+                int localX = localPos >>> 12 & 15;
+                int localZ = localPos >>> 8 & 15;
+                int y = localPos & 255;
+                int x = chunkX << 4 | localX;
+                int z = chunkZ << 4 | localZ;
                 Block block = world.getBlock(x, y, z);
                 int meta = world.getBlockMetadata(x, y, z);
                 if (canHoldSnow(block, meta)) {
                     continue;
                 }
-                int layers = entry.getValue();
-                iterator.remove();
-                data.markDirty();
+                SnowChunkStorage.setLayers(world, x, y, z, 0);
                 sync(world, x, y, z);
                 if (block.getMaterial() == Material.air) {
                     placeRealSnow(world, x, y, z, layers);
                 } else if (SnowSupport.canSupportSnow(world, x, y, z)) {
                     placeRealSnow(world, x, y + 1, z, layers);
-                } else if (layers > 0) {
+                } else {
                     dropSnowball(world, x, y, z, layers);
                 }
             }
-            if (chunk.isEmpty()) {
-                data.removeEmptyChunk(cKey);
-            }
         }
-        cleanupCursor = (cleanupCursor + limit) % Math.max(1, total);
+        CLEANUP_CURSORS.put(Integer.valueOf(dimensionId), Integer.valueOf((cursor + scanned) % total));
     }
 
     /** Sends the current layer count to nearby clients; chunk watch sends the full chunk state. */
@@ -313,9 +289,21 @@ public final class SnowLogging {
         if (world.isRemote) {
             return;
         }
+        double radius = 160.0D;
+        if (world instanceof WorldServer) {
+            try {
+                MinecraftServer server = ((WorldServer) world).func_73046_m();
+                if (server != null && server.getConfigurationManager() != null) {
+                    radius = server.getConfigurationManager()
+                        .getViewDistance() * 16.0D + 32.0D;
+                }
+            } catch (Throwable ignored) {
+                radius = 160.0D;
+            }
+        }
         SnowfallNetwork.INSTANCE.sendToAllAround(
             new SnowLayerMessage(x, y, z, getLayers(world, x, y, z)),
-            new NetworkRegistry.TargetPoint(world.provider.dimensionId, x + 0.5D, y + 0.5D, z + 0.5D, 160.0D));
+            new NetworkRegistry.TargetPoint(world.provider.dimensionId, x + 0.5D, y + 0.5D, z + 0.5D, radius));
     }
 
     public static long chunkKey(int chunkX, int chunkZ) {

@@ -50,6 +50,34 @@ public class SnowConfigProvider implements MbConfigScreenProvider {
             () -> Config.forceWinterWeather,
             value -> Config.forceWinterWeather = value,
             false);
+        builder.string(
+            general,
+            "config.snowfall.absoluteWinterDimensions",
+            "config.snowfall.absoluteWinterDimensions.tooltip",
+            () -> Config.joinIntList(Config.absoluteWinterDimensions),
+            value -> Config.absoluteWinterDimensions = Config.parseIntList(value),
+            "0");
+        builder.string(
+            general,
+            "config.snowfall.excludedDimensions",
+            "config.snowfall.excludedDimensions.tooltip",
+            () -> Config.joinIntList(Config.excludedDimensions),
+            value -> Config.excludedDimensions = Config.parseIntList(value),
+            "-1, 1");
+        builder.string(
+            general,
+            "config.snowfall.extraSnowyBiomes",
+            "config.snowfall.extraSnowyBiomes.tooltip",
+            () -> Config.joinList(Config.extraSnowyBiomes),
+            value -> Config.extraSnowyBiomes = Config.parseList(value),
+            "");
+        builder.string(
+            general,
+            "config.snowfall.excludedBiomes",
+            "config.snowfall.excludedBiomes.tooltip",
+            () -> Config.joinList(Config.excludedBiomes),
+            value -> Config.excludedBiomes = Config.parseList(value),
+            "");
         builder.bool(
             general,
             "config.snowfall.snowyLeaves",
@@ -85,6 +113,48 @@ public class SnowConfigProvider implements MbConfigScreenProvider {
             () -> Config.realSnowLogging,
             value -> Config.realSnowLogging = value,
             true);
+        builder.string(
+            general,
+            "config.snowfall.snowlogBlockWhitelist",
+            "config.snowfall.snowlogBlockWhitelist.tooltip",
+            () -> Config.joinList(Config.snowlogBlockWhitelist),
+            value -> Config.snowlogBlockWhitelist = Config.parseList(value),
+            "");
+        builder.string(
+            general,
+            "config.snowfall.snowlogBlockBlacklist",
+            "config.snowfall.snowlogBlockBlacklist.tooltip",
+            () -> Config.joinList(Config.snowlogBlockBlacklist),
+            value -> Config.snowlogBlockBlacklist = Config.parseList(value),
+            "");
+        builder.string(
+            general,
+            "config.snowfall.plantTintWhitelist",
+            "config.snowfall.plantTintWhitelist.tooltip",
+            () -> Config.joinList(Config.plantTintWhitelist),
+            value -> Config.plantTintWhitelist = Config.parseList(value),
+            "");
+        builder.string(
+            general,
+            "config.snowfall.plantTintBlacklist",
+            "config.snowfall.plantTintBlacklist.tooltip",
+            () -> Config.joinList(Config.plantTintBlacklist),
+            value -> Config.plantTintBlacklist = Config.parseList(value),
+            "");
+        builder.string(
+            general,
+            "config.snowfall.leafTintWhitelist",
+            "config.snowfall.leafTintWhitelist.tooltip",
+            () -> Config.joinList(Config.leafTintWhitelist),
+            value -> Config.leafTintWhitelist = Config.parseList(value),
+            "");
+        builder.string(
+            general,
+            "config.snowfall.leafTintBlacklist",
+            "config.snowfall.leafTintBlacklist.tooltip",
+            () -> Config.joinList(Config.leafTintBlacklist),
+            value -> Config.leafTintBlacklist = Config.parseList(value),
+            "");
 
         MbConfigCategory snow = builder.category("snow", "config.snowfall.category.snow", UiIcons.LEAVES);
         builder.bool(
@@ -163,6 +233,13 @@ public class SnowConfigProvider implements MbConfigScreenProvider {
             true);
         builder.bool(
             snow,
+            "config.snowfall.snowSmoothing",
+            "config.snowfall.snowSmoothing.tooltip",
+            () -> Config.snowSmoothing,
+            value -> Config.snowSmoothing = value,
+            false);
+        builder.bool(
+            snow,
             "config.snowfall.snowWorldgenUnderTrees",
             "config.snowfall.snowWorldgenUnderTrees.tooltip",
             () -> Config.snowWorldgenUnderTrees,
@@ -191,6 +268,20 @@ public class SnowConfigProvider implements MbConfigScreenProvider {
             1,
             1,
             16);
+        builder.bool(
+            snow,
+            "config.snowfall.quenchSurfaceLava",
+            "config.snowfall.quenchSurfaceLava.tooltip",
+            () -> Config.quenchSurfaceLava,
+            value -> Config.quenchSurfaceLava = value,
+            true);
+        builder.bool(
+            snow,
+            "config.snowfall.retrofitExistingChunks",
+            "config.snowfall.retrofitExistingChunks.tooltip",
+            () -> Config.retrofitExistingChunks,
+            value -> Config.retrofitExistingChunks = value,
+            false);
 
         MbConfigCategory powder = builder.category("powder", "config.snowfall.category.powder", UiIcons.BUCKET_WATER);
         builder.bool(
@@ -256,6 +347,13 @@ public class SnowConfigProvider implements MbConfigScreenProvider {
             true);
         builder.bool(
             gui,
+            "config.snowfall.guiHudSnowCover",
+            "config.snowfall.guiHudSnowCover.tooltip",
+            () -> Config.guiHudSnowCover,
+            value -> Config.guiHudSnowCover = value,
+            true);
+        builder.bool(
+            gui,
             "config.snowfall.guiSnowAllScreens",
             "config.snowfall.guiSnowAllScreens.tooltip",
             () -> Config.guiSnowAllScreens,
@@ -281,6 +379,13 @@ public class SnowConfigProvider implements MbConfigScreenProvider {
             5,
             80,
             5);
+        builder.string(
+            gui,
+            "config.snowfall.guiSnowScreenBlacklist",
+            "config.snowfall.guiSnowScreenBlacklist.tooltip",
+            () -> Config.joinList(Config.guiSnowScreenBlacklist),
+            value -> Config.guiSnowScreenBlacklist = Config.parseList(value),
+            "GuiChat, GuiSleepMP, GuiWinGame, GuiDownloadTerrain, GuiConnecting");
 
         builder.onSave(Config::save);
     }

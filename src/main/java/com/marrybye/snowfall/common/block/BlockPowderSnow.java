@@ -34,6 +34,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 public class BlockPowderSnow extends Block {
 
     private static final String FREEZE_TAG = "snowfallFreezeTicks";
+    private static final String LAST_FREEZE_TICK_TAG = "snowfallLastFreezeWorldTick";
 
     @SideOnly(Side.CLIENT)
     private IIcon icon;
@@ -139,13 +140,25 @@ public class BlockPowderSnow extends Block {
         }
 
         NBTTagCompound data = living.getEntityData();
-        int ticks = data.getInteger(FREEZE_TAG) + 1;
+        long now = world.getTotalWorldTime();
+        boolean hasLast = data.hasKey(LAST_FREEZE_TICK_TAG);
+        long last = hasLast ? data.getLong(LAST_FREEZE_TICK_TAG) : 0L;
+        if (hasLast && last == now) {
+            // An entity occupying two stacked powder snow blocks collides twice in one world tick.
+            return;
+        }
+        int ticks = data.getInteger(FREEZE_TAG);
+        if (!hasLast || now - last > 2L) {
+            ticks = 0;
+        }
+        ticks++;
         int interval = Math.max(20, Config.powderSnowDamageInterval);
         if (ticks >= interval) {
             ticks = 0;
             living.attackEntityFrom(DamageSource.magic, 1.0F);
         }
         data.setInteger(FREEZE_TAG, ticks);
+        data.setLong(LAST_FREEZE_TICK_TAG, now);
     }
 
     private boolean hasLeatherBoots(EntityLivingBase living) {

@@ -13,6 +13,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.world.BlockEvent;
 
 import com.marrybye.snowfall.Config;
+import com.marrybye.snowfall.Snowfall;
 import com.marrybye.snowfall.common.world.SnowLogging;
 import com.marrybye.snowfall.common.world.SnowSupport;
 
@@ -20,10 +21,9 @@ import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 /**
- * Server-side snowlogging interactions. The original block is never replaced: snow depths live in
- * {@link com.marrybye.snowfall.common.world.SnowLoggingData}. Right-clicking with a snow layer adds a visual layer,
- * sneak-right-clicking with a shovel removes one and drops a snowball. Breaking a snowcovered block leaves its snow in
- * the world as a real layer.
+ * Server-side snowlogging interactions. The original block is never replaced: snow depths live in the chunk storage.
+ * Right-clicking with a snow layer adds a visual layer, sneak-right-clicking with a shovel removes one and drops a
+ * snowball. Breaking a snowcovered block leaves its snow in the world as a real layer.
  */
 public class SnowInteractionHandler {
 
@@ -51,12 +51,37 @@ public class SnowInteractionHandler {
             if (trySnowlog(world, event.x, event.y, event.z, event.face)) {
                 consumeHeldItem(player, held);
                 event.setCanceled(true);
+                Snowfall.debug(
+                    "Player " + player.getCommandSenderName()
+                        + " snowlogged a block at "
+                        + event.x
+                        + ", "
+                        + event.y
+                        + ", "
+                        + event.z
+                        + ".");
             }
         } else if (player.isSneaking() && isShovel(held)) {
             // Only sneak-right-click with a shovel clears fake snow. A normal right-click keeps the block usable.
-            if (tryScrape(world, event.x, event.y, event.z)) {
-                SnowLogging.dropSnowball(world, event.x, event.y, event.z, 1);
+            ScrapeResult scraped = tryScrape(world, event.x, event.y, event.z);
+            if (scraped != null) {
+                if (!player.capabilities.isCreativeMode) {
+                    SnowLogging.dropSnowball(world, scraped.x, scraped.y, scraped.z, 1);
+                    if (held.getItem()
+                        .isDamageable()) {
+                        held.damageItem(1, player);
+                    }
+                }
                 event.setCanceled(true);
+                Snowfall.debug(
+                    "Player " + player.getCommandSenderName()
+                        + " scraped snow at "
+                        + scraped.x
+                        + ", "
+                        + scraped.y
+                        + ", "
+                        + scraped.z
+                        + ".");
             }
         }
     }
@@ -97,34 +122,49 @@ public class SnowInteractionHandler {
         return false;
     }
 
-    private static boolean tryScrape(World world, int x, int y, int z) {
+    private static ScrapeResult tryScrape(World world, int x, int y, int z) {
         if (SnowLogging.getLayers(world, x, y, z) > 0) {
-            return SnowLogging.removeLayer(world, x, y, z, true);
+            if (SnowLogging.removeLayer(world, x, y, z, true)) {
+                return new ScrapeResult(x, y, z);
+            }
+            return null;
         }
         if (SnowLogging.getLayers(world, x, y + 1, z) > 0) {
-            return SnowLogging.removeLayer(world, x, y + 1, z, true);
+            if (SnowLogging.removeLayer(world, x, y + 1, z, true)) {
+                return new ScrapeResult(x, y + 1, z);
+            }
+            return null;
         }
         // Aiming at the upper half of a door or double plant should clear the snow on the lower half.
         Block block = world.getBlock(x, y, z);
         int meta = world.getBlockMetadata(x, y, z);
         if ((block instanceof BlockDoor || block instanceof BlockDoublePlant) && (meta & 8) != 0
             && SnowLogging.getLayers(world, x, y - 1, z) > 0) {
-            return SnowLogging.removeLayer(world, x, y - 1, z, true);
+            if (SnowLogging.removeLayer(world, x, y - 1, z, true)) {
+                return new ScrapeResult(x, y - 1, z);
+            }
         }
-        return false;
+        return null;
     }
 
     /**
      * Player breaks convert snowlogged layers synchronously in {@code MixinItemInWorldManager} to avoid a 1-tick air
-     * gap; this listener only triggers a render refresh for the block above.
+     * gap; this listener only triggers a render refresh for the block above when it actually depends on the broken
+     * block.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onBreak(BlockEvent.BreakEvent event) {
         if (event.isCanceled() || !Config.enabled || !Config.snowLogging || !Config.realSnowLogging) {
             return;
         }
-        // The block above may have been supported by the broken block. Its snow is kept if the block itself stays.
-        event.world.markBlockForUpdate(event.x, event.y + 1, event.z);
+        World world = event.world;
+        int aboveY = event.y + 1;
+        int aboveLayers = SnowLogging.getLayers(world, event.x, aboveY, event.z);
+        Block above = world.getBlock(event.x, aboveY, event.z);
+        int aboveMeta = world.getBlockMetadata(event.x, aboveY, event.z);
+        if (aboveLayers > 0 || SnowLogging.canHoldSnow(above, aboveMeta)) {
+            world.markBlockForUpdate(event.x, aboveY, event.z);
+        }
     }
 
     /** A block placed in the same position as a real snow layer keeps that snow instead of deleting it. */
@@ -144,7 +184,8 @@ public class SnowInteractionHandler {
         Block placed = event.world.getBlock(x, y, z);
         int placedMeta = event.world.getBlockMetadata(x, y, z);
         if (SnowLogging.canHoldSnow(placed, placedMeta)) {
-            SnowLogging.setLayers(event.world, x, y, z, layers);
+            int max = SnowLogging.maxLayersForBlock(placed, placedMeta);
+            SnowLogging.setLayers(event.world, x, y, z, Math.min(layers, max));
         } else if (SnowSupport.canPlaceSnowAt(event.world, x, y + 1, z)) {
             int meta = Math.max(0, Math.min(7, layers - 1));
             event.world.setBlock(x, y + 1, z, Blocks.snow_layer, meta, 3);
@@ -161,5 +202,18 @@ public class SnowInteractionHandler {
         }
         player.inventory.markDirty();
         player.openContainer.detectAndSendChanges();
+    }
+
+    private static final class ScrapeResult {
+
+        private final int x;
+        private final int y;
+        private final int z;
+
+        private ScrapeResult(int x, int y, int z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
     }
 }

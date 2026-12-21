@@ -10,8 +10,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.marrybye.snowfall.Config;
+import com.marrybye.snowfall.common.world.SnowSupport;
 
-/** Suppresses Overworld rain splash particles during absolute winter; snow is drawn by the weather renderer instead. */
+/** Suppresses rain splash particles during absolute winter; snow is drawn by the weather renderer instead. */
 @Mixin(EntityRenderer.class)
 public class MixinEntityRenderer {
 
@@ -19,7 +20,7 @@ public class MixinEntityRenderer {
     private void snowfall$addRainParticles(CallbackInfo ci) {
         if (Config.enabled && Config.absoluteWinter) {
             World world = Minecraft.getMinecraft().theWorld;
-            if (world != null && world.provider.dimensionId == 0 && !world.provider.hasNoSky) {
+            if (world != null && SnowSupport.isAbsoluteWinter(world)) {
                 ci.cancel();
             }
         }

@@ -1,71 +1,155 @@
 package com.marrybye.snowfall.client;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.Method;
+
+import net.minecraft.block.Block;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.init.Blocks;
 
-import com.gtnewhorizons.angelica.rendering.BlockMaterialAttribute;
-import com.gtnewhorizons.angelica.rendering.StateAwareTessellator;
-
 /**
- * Keeps the fake snow out of the shader wind. Celeritas records a block material id for every terrain vertex from the
- * block that is currently being rendered, so snow baked over a plant would inherit the plant's foliage id and sway.
- * The tessellator exposes a per-vertex override; set it to the snow layer material for the duration of our draw.
+ * Keeps the fake snow out of the shader wind when Angelica/Celeritas is installed. The compatibility hook is
+ * reflective so Angelica remains optional and never becomes a hard dependency. Resolution is performed once during
+ * class initialization; the immutable holder is safe to read from Celeritas chunk worker threads and the cached method
+ * handles avoid reflective argument boxing.
  */
 public final class SnowShaderCompat {
 
-    private static short snowMaterialId = -2;
+    public static final short NO_OVERRIDE = Short.MIN_VALUE;
+
+    private static final Hook HOOK = Hook.create();
 
     private SnowShaderCompat() {}
 
-    private static short snowMaterialId() {
-        if (snowMaterialId == -2) {
-            try {
-                int id = BlockMaterialAttribute.blockMaterialId(Blocks.snow_layer, 0);
-                if (id < 0) {
-                    id = BlockMaterialAttribute.blockMaterialId(Blocks.snow, 0);
-                }
-                if (id >= 0) {
-                    snowMaterialId = (short) id;
-                }
-            } catch (Throwable ignored) {
-                snowMaterialId = -1;
-            }
-        }
-        return snowMaterialId == -2 ? -1 : snowMaterialId;
-    }
-
     /** Returns the previous override which must be passed to {@link #end(short)}. */
     public static short begin() {
+        Hook hook = HOOK;
+        if (!hook.available) {
+            return NO_OVERRIDE;
+        }
         Tessellator tessellator = Tessellator.instance;
-        if (!(tessellator instanceof StateAwareTessellator)) {
-            return -1;
+        if (!hook.stateAwareClass.isInstance(tessellator)) {
+            return NO_OVERRIDE;
         }
-        StateAwareTessellator state = (StateAwareTessellator) tessellator;
-        short previous = state.angelica$getShaderOverrideBlockId();
-        short snow = snowMaterialId();
-        if (snow >= 0) {
-            state.angelica$setShaderOverrideBlockId(snow);
+        try {
+            short snow = hook.snowMaterialId;
+            if (snow < 0) {
+                return NO_OVERRIDE;
+            }
+            short previous = (short) hook.getOverride.invokeExact((Object) tessellator);
+            hook.setOverride.invokeExact((Object) tessellator, snow);
+            return previous;
+        } catch (Throwable ignored) {
+            return NO_OVERRIDE;
         }
-        return previous;
     }
 
     public static void end(short previous) {
+        if (previous == NO_OVERRIDE) {
+            return;
+        }
+        Hook hook = HOOK;
+        if (!hook.available) {
+            return;
+        }
         Tessellator tessellator = Tessellator.instance;
-        if (tessellator instanceof StateAwareTessellator) {
-            ((StateAwareTessellator) tessellator).angelica$setShaderOverrideBlockId(previous);
+        if (hook.stateAwareClass.isInstance(tessellator)) {
+            try {
+                hook.setOverride.invokeExact((Object) tessellator, previous);
+            } catch (Throwable ignored) {
+                // Keep rendering intact if Angelica changes its hook.
+            }
         }
     }
 
     /** Immediate-mode draws (the world overlay) use the current entity attribute instead of the Celeritas override. */
     public static void beginOverlay() {
+        Hook hook = HOOK;
+        if (!hook.available) {
+            return;
+        }
         try {
-            BlockMaterialAttribute.set(Blocks.snow_layer, 0);
-        } catch (Throwable ignored) {}
+            hook.setMaterial.invokeExact((Block) Blocks.snow_layer, 0);
+        } catch (Throwable ignored) {
+            // Optional renderer hook.
+        }
     }
 
     public static void endOverlay() {
+        Hook hook = HOOK;
+        if (!hook.available) {
+            return;
+        }
         try {
-            BlockMaterialAttribute.reset();
-        } catch (Throwable ignored) {}
+            hook.resetMaterial.invokeExact();
+        } catch (Throwable ignored) {
+            // Optional renderer hook.
+        }
+    }
+
+    /** Immutable, safely published Angelica hook. */
+    private static final class Hook {
+
+        private final boolean available;
+        private final Class<?> stateAwareClass;
+        private final MethodHandle getOverride;
+        private final MethodHandle setOverride;
+        private final MethodHandle setMaterial;
+        private final MethodHandle resetMaterial;
+        private final short snowMaterialId;
+
+        private Hook(boolean available, Class<?> stateAwareClass, MethodHandle getOverride, MethodHandle setOverride,
+            MethodHandle setMaterial, MethodHandle resetMaterial, short snowMaterialId) {
+            this.available = available;
+            this.stateAwareClass = stateAwareClass;
+            this.getOverride = getOverride;
+            this.setOverride = setOverride;
+            this.setMaterial = setMaterial;
+            this.resetMaterial = resetMaterial;
+            this.snowMaterialId = snowMaterialId;
+        }
+
+        private static Hook create() {
+            try {
+                ClassLoader loader = SnowShaderCompat.class.getClassLoader();
+                Class<?> attributes = Class
+                    .forName("com.gtnewhorizons.angelica.rendering.BlockMaterialAttribute", false, loader);
+                Class<?> stateAware = Class
+                    .forName("com.gtnewhorizons.angelica.rendering.StateAwareTessellator", false, loader);
+                Method getMethod = stateAware.getMethod("angelica$getShaderOverrideBlockId");
+                Method setMethod = stateAware.getMethod("angelica$setShaderOverrideBlockId", short.class);
+                Method blockMaterialId = attributes.getMethod("blockMaterialId", Block.class, int.class);
+                Method setMaterialMethod = attributes.getMethod("set", Block.class, int.class);
+                Method resetMethod = attributes.getMethod("reset");
+                MethodHandles.Lookup lookup = MethodHandles.lookup();
+                MethodHandle getOverride = lookup.unreflect(getMethod)
+                    .asType(MethodType.methodType(short.class, Object.class));
+                MethodHandle setOverride = lookup.unreflect(setMethod)
+                    .asType(MethodType.methodType(void.class, Object.class, short.class));
+                MethodHandle blockId = lookup.unreflect(blockMaterialId)
+                    .asType(MethodType.methodType(int.class, Block.class, int.class));
+                MethodHandle setMaterial = lookup.unreflect(setMaterialMethod)
+                    .asType(MethodType.methodType(void.class, Block.class, int.class));
+                MethodHandle reset = lookup.unreflect(resetMethod)
+                    .asType(MethodType.methodType(void.class));
+                short snowId = -1;
+                try {
+                    int id = (int) blockId.invokeExact((Block) Blocks.snow_layer, 0);
+                    if (id < 0) {
+                        id = (int) blockId.invokeExact((Block) Blocks.snow, 0);
+                    }
+                    if (id >= 0) {
+                        snowId = (short) id;
+                    }
+                } catch (Throwable ignored) {
+                    snowId = -1;
+                }
+                return new Hook(true, stateAware, getOverride, setOverride, setMaterial, reset, snowId);
+            } catch (Throwable ignored) {
+                return new Hook(false, null, null, null, null, null, (short) -1);
+            }
+        }
     }
 }

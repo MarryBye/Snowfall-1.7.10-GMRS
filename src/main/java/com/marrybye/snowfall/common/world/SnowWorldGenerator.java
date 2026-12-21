@@ -10,6 +10,7 @@ import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.gen.NoiseGeneratorPerlin;
 
 import com.marrybye.snowfall.Config;
+import com.marrybye.snowfall.Snowfall;
 import com.marrybye.snowfall.common.block.ModBlocks;
 
 import cpw.mods.fml.common.IWorldGenerator;
@@ -32,7 +33,7 @@ public class SnowWorldGenerator implements IWorldGenerator {
     @Override
     public void generate(Random random, int chunkX, int chunkZ, World world, IChunkProvider chunkGenerator,
         IChunkProvider chunkProvider) {
-        if (!Config.enabled || world.provider.dimensionId != 0) {
+        if (!Config.enabled || SnowSupport.isExcludedDimension(world)) {
             return;
         }
 
@@ -41,6 +42,7 @@ public class SnowWorldGenerator implements IWorldGenerator {
         int baseX = (chunkX << 4) + 8;
         int baseZ = (chunkZ << 4) + 8;
         boolean winter = SnowSupport.isAbsoluteWinter(world);
+        boolean underTreeCanopy = Config.snowUnderTrees && Config.snowWorldgenUnderTrees;
 
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
@@ -49,14 +51,20 @@ public class SnowWorldGenerator implements IWorldGenerator {
                 int surfaceY = world.getPrecipitationHeight(worldX, worldZ);
                 boolean snowy = SnowSupport.isSnowyBiome(world, worldX, surfaceY > 0 ? surfaceY : 64, worldZ);
 
-                if (winter && Config.freezeWater) {
+                if (winter && (Config.freezeWater || Config.quenchSurfaceLava)) {
                     SnowSupport.freezeColumn(world, worldX, worldZ);
                 }
 
-                if (winter && (Config.snowWorldgenTopLayers || Config.snowWorldgenUnderTrees)) {
-                    SnowSupport.coverColumn(world, worldX, worldZ, true);
-                } else if (snowy && Config.snowWorldgenUnderTrees && SnowSupport.hasCanopy(world, worldX, worldZ)) {
-                    SnowSupport.accumulateColumn(world, worldX, worldZ, true);
+                boolean needsCanopy = underTreeCanopy
+                    && (winter ? Config.snowWorldgenTopLayers || Config.snowWorldgenUnderTrees : snowy);
+                Boolean canopy = needsCanopy ? Boolean.valueOf(SnowSupport.hasCanopy(world, worldX, worldZ))
+                    : Boolean.FALSE;
+                if (winter) {
+                    if (Config.snowWorldgenTopLayers || Config.snowWorldgenUnderTrees && canopy.booleanValue()) {
+                        SnowSupport.coverColumn(world, worldX, worldZ, true, canopy);
+                    }
+                } else if (snowy && Config.snowWorldgenUnderTrees && canopy.booleanValue()) {
+                    SnowSupport.accumulateColumn(world, worldX, worldZ, true, canopy);
                 }
 
                 if (snowy && Config.powderSnowWorldgen) {
@@ -66,8 +74,32 @@ public class SnowWorldGenerator implements IWorldGenerator {
         }
 
         if (winter) {
-            SnowChunkData.get(world)
-                .markCovered(chunkX, chunkZ);
+            // The +8/+8 window spans the quadrants of four chunks; mark all of them so the retrofit handler never
+            // re-covers existing terrain that the generator already processed.
+            for (int dx = 0; dx <= 1; dx++) {
+                for (int dz = 0; dz <= 1; dz++) {
+                    SnowChunkStorage.setWinterCovered(world, chunkX + dx, chunkZ + dz, true);
+                }
+            }
+            if (Config.debugLogging) {
+                int snowlogged = 0;
+                for (int dx = 0; dx <= 1; dx++) {
+                    for (int dz = 0; dz <= 1; dz++) {
+                        SnowChunkStorage.ChunkSnow snow = SnowChunkStorage
+                            .getChunk(world.provider.dimensionId, chunkX + dx, chunkZ + dz);
+                        if (snow != null) {
+                            snowlogged += snow.size();
+                        }
+                    }
+                }
+                Snowfall.debug(
+                    "Applied absolute winter while generating chunk " + chunkX
+                        + ", "
+                        + chunkZ
+                        + " (snowlogged map layers in window chunks: "
+                        + snowlogged
+                        + ").");
+            }
         }
     }
 
@@ -95,7 +127,7 @@ public class SnowWorldGenerator implements IWorldGenerator {
 
         world.setBlock(x, surface, z, ModBlocks.powderSnow, 0, 2);
         if (above == Blocks.snow_layer) {
-            world.setBlockToAir(x, surface + 1, z);
+            world.setBlock(x, surface + 1, z, Blocks.air, 0, 2);
         }
 
         if (value >= POWDER_UNDER_SURFACE_MIN && value <= POWDER_UNDER_SURFACE_MAX) {

@@ -51,17 +51,6 @@ public class ItemPowderSnowBucket extends Item {
         int x = hit.blockX;
         int y = hit.blockY;
         int z = hit.blockZ;
-        Block block = world.getBlock(x, y, z);
-
-        if (block == ModBlocks.powderSnow) {
-            if (!world.isRemote) {
-                world.setBlockToAir(x, y, z);
-                world
-                    .playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "snowfall:item.bucket.fill_powder_snow", 1.0F, 1.0F);
-            }
-            return replaceWithBucket(stack, player);
-        }
-
         int side = hit.sideHit;
         if (side == 0) {
             y--;

@@ -6,15 +6,15 @@
     "target":  "@env(DEFAULT)",
     "compatibilityLevel":  "JAVA_8",
     "mixins":  [
-                   "MixinBiomeGenBase",
                    "MixinBlockCollision",
                    "MixinBlockSnow",
-                   "MixinItemBlockPlacement",
-                   "MixinItemInWorldManager"
+                   "MixinItemInWorldManager",
+                   "MixinWorld"
                ],
     "client":  [
+                   "client.MixinBiomeGenBase",
                    "client.MixinBlockDoublePlant",
-                   "client.MixinBopPlantColor",
+                   "client.MixinBlockFoliageOverrides",
                    "client.MixinBlockGrass",
                    "client.MixinBlockLeaves",
                    "client.MixinBlockPlantColor",
@@ -24,9 +24,11 @@
                    "client.MixinGuiIngameForge",
                    "client.MixinGuiScreen",
                    "client.MixinGuiTextField",
+                   "client.MixinItemBlockPlacement",
                    "client.MixinPlayerControllerMP",
                    "client.MixinRenderBlocks",
-                   "client.MixinRenderBlocksSnow"
+                   "client.MixinRenderBlocksSnow",
+                   "client.MixinWorldChunkManager"
                ],
     "server":  [
 

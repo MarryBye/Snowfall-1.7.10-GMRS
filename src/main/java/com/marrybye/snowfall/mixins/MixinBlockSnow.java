@@ -19,7 +19,8 @@ import com.marrybye.snowfall.Config;
 import com.marrybye.snowfall.common.world.SnowSupport;
 
 /**
- * Extends vanilla snow support to leaves and top slabs, and melts multi-layer snow one layer at a time.
+ * Extends vanilla snow support to leaves, top slabs, inverted stairs and fully snowed blocks, and melts multi-layer
+ * snow one layer at a time.
  */
 @Mixin(BlockSnow.class)
 public class MixinBlockSnow {
@@ -29,23 +30,16 @@ public class MixinBlockSnow {
         if (!Config.enabled) {
             return;
         }
-        if (world.getBlock(x, y, z) == Blocks.snow_layer && (world.getBlockMetadata(x, y, z) & 8) != 0) {
-            // A snowlogged layer may have replaced a floating fence or a plant on a snow layer; never delete it.
-            cir.setReturnValue(true);
-            return;
-        }
         Block below = world.getBlock(x, y - 1, z);
-        if (!Config.snowOnLeaves && below.getMaterial() == Material.leaves) {
+        if (!Config.snowOnLeaves && SnowSupport.isLeafBlock(world, x, y - 1, z, below)) {
             cir.setReturnValue(false);
             return;
         }
-        if (world.getBlock(x, y, z) != Blocks.snow_layer && world.getBlock(x, y, z)
-            .getMaterial() != Material.air) {
+        Block existing = world.getBlock(x, y, z);
+        if (existing != Blocks.snow_layer && existing.getMaterial() != Material.air) {
             return;
         }
-        if (SnowSupport.canSupportSnow(world, x, y - 1, z)) {
-            cir.setReturnValue(true);
-        }
+        cir.setReturnValue(SnowSupport.canSupportSnow(world, x, y - 1, z));
     }
 
     @Inject(method = "updateTick", at = @At("HEAD"), cancellable = true)
@@ -61,8 +55,7 @@ public class MixinBlockSnow {
             int meta = world.getBlockMetadata(x, y, z);
             int layers = meta & 7;
             if (layers > 0) {
-                // Keep the snowlogged marker; clearing it would strand the tile entity and hide the stored block.
-                world.setBlockMetadataWithNotify(x, y, z, (meta & 8) | (layers - 1), 3);
+                world.setBlockMetadataWithNotify(x, y, z, layers - 1, 3);
             } else {
                 world.setBlockToAir(x, y, z);
             }

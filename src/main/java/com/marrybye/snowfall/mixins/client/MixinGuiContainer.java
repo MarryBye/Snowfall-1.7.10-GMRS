@@ -10,6 +10,7 @@ import net.minecraft.inventory.Slot;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -33,6 +34,9 @@ public class MixinGuiContainer implements IGuiContainerBounds, IGuiContainerSlot
     @Shadow
     public Container inventorySlots;
 
+    @Unique
+    private boolean snowfall$inForegroundLayer;
+
     @Override
     public int snowfall$guiLeft() {
         return guiLeft;
@@ -54,6 +58,11 @@ public class MixinGuiContainer implements IGuiContainerBounds, IGuiContainerSlot
     }
 
     @Override
+    public boolean snowfall$inForegroundLayer() {
+        return snowfall$inForegroundLayer;
+    }
+
+    @Override
     public List<Slot> snowfall$slots() {
         return inventorySlots == null ? null : inventorySlots.inventorySlots;
     }
@@ -68,8 +77,29 @@ public class MixinGuiContainer implements IGuiContainerBounds, IGuiContainerSlot
         SnowGuiElements.renderSlotCaps((GuiScreen) (Object) this, guiLeft, guiTop);
     }
 
+    @Inject(
+        method = "drawScreen",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/inventory/GuiContainer;drawGuiContainerForegroundLayer(II)V",
+            shift = At.Shift.BEFORE))
+    private void snowfall$enterForegroundLayer(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+        snowfall$inForegroundLayer = true;
+    }
+
+    @Inject(
+        method = "drawScreen",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/inventory/GuiContainer;drawGuiContainerForegroundLayer(II)V",
+            shift = At.Shift.AFTER))
+    private void snowfall$leaveForegroundLayer(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+        snowfall$inForegroundLayer = false;
+    }
+
     @Inject(method = "drawScreen", at = @At("RETURN"))
     private void snowfall$protectHeldStack(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
+        snowfall$inForegroundLayer = false;
         Minecraft mc = Minecraft.getMinecraft();
         if (mc != null && mc.thePlayer != null
             && mc.thePlayer.inventory != null

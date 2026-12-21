@@ -46,13 +46,6 @@ public class TileEntitySnowCover extends TileEntity {
         return upperMeta >= 0;
     }
 
-    public void setContained(Block block, int meta, int upper) {
-        containedBlock = block == null ? Blocks.air : block;
-        containedMeta = meta & 15;
-        upperMeta = upper < 0 ? -1 : upper & 15;
-        markDirty();
-    }
-
     /** The state is already in the world metadata; only the contained block has to be synchronized. */
     @Override
     public Packet getDescriptionPacket() {

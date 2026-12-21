@@ -87,7 +87,7 @@ public final class SnowGuiOverlay {
         hillTimer = 0.0F;
         lastFrame = 0L;
         FLAKES.clear();
-        int initialFlakes = desiredCount() / 2;
+        int initialFlakes = Config.guiSnowfall ? desiredCount() / 2 : 0;
         for (int i = 0; i < initialFlakes; i++) {
             FLAKES.add(newFlake(true));
         }
@@ -106,7 +106,7 @@ public final class SnowGuiOverlay {
             FLAKES.remove(FLAKES.size() - 1);
         }
 
-        if (Config.guiSnowAccumulation && Config.guiSnowfall) {
+        if (Config.guiSnowAccumulation) {
             growHills(delta);
         }
         if (!Config.guiSnowfall) {
@@ -154,8 +154,13 @@ public final class SnowGuiOverlay {
      * its edges, and old hills slowly merge while the snow keeps falling.
      */
     private static void growHills(float delta) {
+        int intensity = Math.max(0, Config.guiSnowIntensity);
+        if (intensity <= 0) {
+            return;
+        }
         float widthScale = Math.max(0.35F, areaWidth / (float) HILL_REFERENCE_WIDTH);
-        hillTimer += delta * widthScale;
+        float intensityScale = Math.min(2.0F, intensity / 60.0F);
+        hillTimer += delta * widthScale * intensityScale;
         while (hillTimer >= HILL_INTERVAL) {
             hillTimer -= HILL_INTERVAL;
             addHill();
@@ -221,7 +226,7 @@ public final class SnowGuiOverlay {
             return;
         }
 
-        GuiRenderState state = GuiRenderState.capture();
+        GuiRenderState.push();
         try {
             GuiRenderState.beginGui2d(false);
             Tessellator tessellator = Tessellator.instance;
@@ -236,31 +241,45 @@ public final class SnowGuiOverlay {
 
             tessellator.draw();
         } finally {
-            state.restore();
+            GuiRenderState.pop();
         }
     }
 
     private static void drawBank(Tessellator tessellator) {
         int bottom = areaTop + areaHeight;
         int maximum = maximumBankHeight();
-        for (int x = 0; x < areaWidth; x++) {
+        int x = 0;
+        while (x < areaWidth) {
             int height = Math.min(accumulation[x], maximum);
             if (height <= 0) {
+                x++;
                 continue;
             }
+            int shade = bodyShade(x);
+            int end = x + 1;
+            while (end < areaWidth) {
+                int nextHeight = Math.min(accumulation[end], maximum);
+                if (nextHeight != height || bodyShade(end) != shade) {
+                    break;
+                }
+                end++;
+            }
 
-            int drawX = areaLeft + x;
+            int left = areaLeft + x;
+            int right = areaLeft + end;
             int top = bottom - height;
-            rectClipped(tessellator, drawX, top, drawX + 1, bottom, bodyShade(x));
-            rectClipped(tessellator, drawX, top, drawX + 1, top + 1, SNOW_SURFACE);
+            rectClipped(tessellator, left, top, right, bottom, shade);
+            rectClipped(tessellator, left, top, right, top + 1, SNOW_SURFACE);
             if (height > 1) {
-                rectClipped(tessellator, drawX, bottom - 1, drawX + 1, bottom, SNOW_SHADOW);
+                rectClipped(tessellator, left, bottom - 1, right, bottom, SNOW_SHADOW);
             }
 
-            int rightHeight = x + 1 < areaWidth ? Math.min(accumulation[x + 1], maximum) : 0;
+            int rightHeight = end < areaWidth ? Math.min(accumulation[end], maximum) : 0;
             if (height > rightHeight) {
-                rectClipped(tessellator, drawX, top, drawX + 1, bottom - rightHeight, SNOW_EDGE);
+                int edgeX = right - 1;
+                rectClipped(tessellator, edgeX, top, right, bottom - rightHeight, SNOW_EDGE);
             }
+            x = end;
         }
     }
 

@@ -5,49 +5,37 @@ import java.util.Set;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.world.World;
 import net.minecraft.world.WorldSavedData;
 
 /**
- * Per-world marker of chunks that were already covered by absolute winter. New chunks are marked by the world
- * generator; old chunks get one coverage pass when they load and are marked afterwards. This keeps the retrofit
- * one-time instead of re-snowing a chunk on every load.
+ * Legacy per-world marker of chunks already covered by absolute winter. New worlds store the flag in each chunk's own
+ * NBT tag through {@link SnowChunkStorage}; this class is only read once to migrate old worlds.
  */
 public class SnowChunkData extends WorldSavedData {
 
-    private static final String DATA_NAME = "snowfall_chunks";
+    public static final String ID = "snowfall_chunks";
 
     private final Set<Long> covered = new HashSet<Long>();
 
     public SnowChunkData() {
-        super(DATA_NAME);
+        super(ID);
     }
 
     public SnowChunkData(String name) {
         super(name);
     }
 
-    public static SnowChunkData get(World world) {
-        SnowChunkData data = (SnowChunkData) world.perWorldStorage.loadData(SnowChunkData.class, DATA_NAME);
-        if (data == null) {
-            data = new SnowChunkData();
-            world.perWorldStorage.setData(DATA_NAME, data);
-        }
-        return data;
-    }
-
-    public boolean isCovered(int chunkX, int chunkZ) {
-        return covered.contains(key(chunkX, chunkZ));
-    }
-
-    public void markCovered(int chunkX, int chunkZ) {
-        if (covered.add(key(chunkX, chunkZ))) {
+    /** Returns and removes the legacy covered flag for one chunk. */
+    public boolean takeCovered(int chunkX, int chunkZ) {
+        boolean removed = covered.remove(Long.valueOf(key(chunkX, chunkZ)));
+        if (removed) {
             markDirty();
         }
+        return removed;
     }
 
     private static long key(int chunkX, int chunkZ) {
-        return ((long) chunkX << 32) ^ (chunkZ & 0xFFFFFFFFL);
+        return (long) chunkX << 32 ^ (chunkZ & 0xFFFFFFFFL);
     }
 
     @Override
@@ -56,17 +44,17 @@ public class SnowChunkData extends WorldSavedData {
         NBTTagList chunks = tag.getTagList("chunks", 10);
         for (int i = 0; i < chunks.tagCount(); i++) {
             NBTTagCompound chunk = chunks.getCompoundTagAt(i);
-            covered.add(key(chunk.getInteger("x"), chunk.getInteger("z")));
+            covered.add(Long.valueOf(key(chunk.getInteger("x"), chunk.getInteger("z"))));
         }
     }
 
     @Override
     public void writeToNBT(NBTTagCompound tag) {
         NBTTagList chunks = new NBTTagList();
-        for (long key : covered) {
+        for (Long key : covered) {
             NBTTagCompound chunk = new NBTTagCompound();
-            chunk.setInteger("x", (int) (key >> 32));
-            chunk.setInteger("z", (int) key);
+            chunk.setInteger("x", (int) (key.longValue() >> 32));
+            chunk.setInteger("z", (int) key.longValue());
             chunks.appendTag(chunk);
         }
         tag.setTag("chunks", chunks);

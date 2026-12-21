@@ -1,12 +1,6 @@
 package com.marrybye.snowfall.mixins.client;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockBush;
-import net.minecraft.block.BlockCrops;
-import net.minecraft.block.BlockFlower;
-import net.minecraft.block.BlockNetherWart;
-import net.minecraft.block.BlockStem;
-import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.world.IBlockAccess;
 
@@ -19,7 +13,7 @@ import com.marrybye.snowfall.common.world.SnowSupport;
 
 /**
  * Covers renderers and modded blocks that override {@code colorMultiplier} without calling super. Leaves rendered as
- * standard blocks and plants rendered as crossed squares receive the frost tint here as well.
+ * standard blocks and plants rendered as crossed squares receive the blended frost tint here as well.
  */
 @Mixin(RenderBlocks.class)
 public class MixinRenderBlocks {
@@ -31,22 +25,14 @@ public class MixinRenderBlocks {
             target = "Lnet/minecraft/block/Block;colorMultiplier(Lnet/minecraft/world/IBlockAccess;III)I"),
         require = 0)
     private int snowfall$leafColor(Block block, IBlockAccess world, int x, int y, int z) {
-        boolean checked = false;
-        if (SnowSupport.isLeafBlock(world, x, y, z, block)) {
-            checked = true;
-            if (SnowSupport.shouldTintLeaves(world, SnowClientWorld.resolve(world), x, y, z)) {
-                return SnowSupport.LEAF_TINT;
-            }
+        int base = SnowSupport.baseColor(block, world, x, y, z);
+        int metadata = world.getBlockMetadata(x, y, z);
+        SnowSupport.TintKind kind = SnowSupport.classifyTintablePlant(world, x, y, z, block, metadata);
+        if (kind == SnowSupport.TintKind.LEAF
+            && SnowSupport.shouldTintLeaves(world, SnowClientWorld.resolve(world), x, y, z)) {
+            return SnowSupport.applyTint(base, kind);
         }
-        if (!checked) {
-            return block.colorMultiplier(world, x, y, z);
-        }
-        SnowSupport.setSuppressBlockTint(true);
-        try {
-            return block.colorMultiplier(world, x, y, z);
-        } finally {
-            SnowSupport.setSuppressBlockTint(false);
-        }
+        return base;
     }
 
     @Redirect(
@@ -56,27 +42,13 @@ public class MixinRenderBlocks {
             target = "Lnet/minecraft/block/Block;colorMultiplier(Lnet/minecraft/world/IBlockAccess;III)I"),
         require = 0)
     private int snowfall$plantColor(Block block, IBlockAccess world, int x, int y, int z) {
-        boolean checked = false;
-        if (!(block instanceof BlockCrops || block instanceof BlockStem || block instanceof BlockNetherWart)) {
-            boolean isFlower = block instanceof BlockFlower;
-            boolean isPlant = isFlower || block instanceof BlockBush
-                || ((block.getMaterial() == Material.plants || block.getMaterial() == Material.vine)
-                    && !block.isOpaqueCube());
-            if (isPlant) {
-                checked = true;
-                if (SnowSupport.shouldTintPlants(world, SnowClientWorld.resolve(world), x, y, z)) {
-                    return isFlower ? SnowSupport.FLOWER_TINT : SnowSupport.PLANT_TINT;
-                }
-            }
+        int base = SnowSupport.baseColor(block, world, x, y, z);
+        int metadata = world.getBlockMetadata(x, y, z);
+        SnowSupport.TintKind kind = SnowSupport.classifyTintablePlant(world, x, y, z, block, metadata);
+        if (kind != SnowSupport.TintKind.NONE && kind != SnowSupport.TintKind.LEAF
+            && SnowSupport.shouldTintPlants(world, SnowClientWorld.resolve(world), x, y, z)) {
+            return SnowSupport.applyTint(base, kind);
         }
-        if (!checked) {
-            return block.colorMultiplier(world, x, y, z);
-        }
-        SnowSupport.setSuppressBlockTint(true);
-        try {
-            return block.colorMultiplier(world, x, y, z);
-        } finally {
-            SnowSupport.setSuppressBlockTint(false);
-        }
+        return base;
     }
 }

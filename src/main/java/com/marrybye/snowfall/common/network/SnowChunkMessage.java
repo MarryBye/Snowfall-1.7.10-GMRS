@@ -3,24 +3,23 @@ package com.marrybye.snowfall.common.network;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import io.netty.buffer.ByteBuf;
 
-/** Full visual snow state for one chunk; sent when a chunk starts or stops being watched. */
+/**
+ * Full visual snow state for one chunk; sent when a chunk starts or stops being watched. Each entry is a short
+ * local position ((lx << 12) | (lz << 8) | y) plus one byte of layer count, three bytes per block.
+ */
 public class SnowChunkMessage implements IMessage {
 
     private int chunkX;
     private int chunkZ;
-    private int[] xs;
-    private int[] ys;
-    private int[] zs;
-    private int[] layers;
+    private short[] positions;
+    private byte[] layers;
 
     public SnowChunkMessage() {}
 
-    public SnowChunkMessage(int chunkX, int chunkZ, int[] xs, int[] ys, int[] zs, int[] layers) {
+    public SnowChunkMessage(int chunkX, int chunkZ, short[] positions, byte[] layers) {
         this.chunkX = chunkX;
         this.chunkZ = chunkZ;
-        this.xs = xs;
-        this.ys = ys;
-        this.zs = zs;
+        this.positions = positions;
         this.layers = layers;
     }
 
@@ -28,16 +27,12 @@ public class SnowChunkMessage implements IMessage {
     public void fromBytes(ByteBuf buf) {
         chunkX = buf.readInt();
         chunkZ = buf.readInt();
-        int count = buf.readInt();
-        xs = new int[count];
-        ys = new int[count];
-        zs = new int[count];
-        layers = new int[count];
+        int count = Math.max(0, Math.min(buf.readInt(), 65536));
+        positions = new short[count];
+        layers = new byte[count];
         for (int i = 0; i < count; i++) {
-            xs[i] = buf.readInt();
-            ys[i] = buf.readShort();
-            zs[i] = buf.readInt();
-            layers[i] = buf.readByte() & 255;
+            positions[i] = buf.readShort();
+            layers[i] = buf.readByte();
         }
     }
 
@@ -45,12 +40,10 @@ public class SnowChunkMessage implements IMessage {
     public void toBytes(ByteBuf buf) {
         buf.writeInt(chunkX);
         buf.writeInt(chunkZ);
-        int count = xs == null ? 0 : xs.length;
+        int count = positions == null ? 0 : positions.length;
         buf.writeInt(count);
         for (int i = 0; i < count; i++) {
-            buf.writeInt(xs[i]);
-            buf.writeShort(ys[i]);
-            buf.writeInt(zs[i]);
+            buf.writeShort(positions[i]);
             buf.writeByte(layers[i]);
         }
     }
@@ -63,19 +56,11 @@ public class SnowChunkMessage implements IMessage {
         return chunkZ;
     }
 
-    public int[] getXs() {
-        return xs;
+    public short[] getPositions() {
+        return positions;
     }
 
-    public int[] getYs() {
-        return ys;
-    }
-
-    public int[] getZs() {
-        return zs;
-    }
-
-    public int[] getLayers() {
+    public byte[] getLayers() {
         return layers;
     }
 }

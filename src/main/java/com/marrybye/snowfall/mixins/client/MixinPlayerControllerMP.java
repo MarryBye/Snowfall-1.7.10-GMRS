@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.marrybye.snowfall.Config;
-import com.marrybye.snowfall.common.world.SnowClientData;
+import com.marrybye.snowfall.client.SnowClientData;
 import com.marrybye.snowfall.common.world.SnowSupport;
 
 /**

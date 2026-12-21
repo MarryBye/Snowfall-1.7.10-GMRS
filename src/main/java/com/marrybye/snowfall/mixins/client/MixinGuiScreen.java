@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.marrybye.snowfall.client.IGuiContainerBounds;
 import com.marrybye.snowfall.client.IGuiScreenButtons;
 import com.marrybye.snowfall.client.SnowGuiElements;
 
@@ -46,18 +47,28 @@ public abstract class MixinGuiScreen implements IGuiScreenButtons {
                 }
             }
         }
+        int offsetX = 0;
+        int offsetY = 0;
+        if ((Object) this instanceof IGuiContainerBounds) {
+            IGuiContainerBounds bounds = (IGuiContainerBounds) (Object) this;
+            if (bounds.snowfall$inForegroundLayer()) {
+                // drawGuiContainerForegroundLayer is rendered under glTranslatef(guiLeft, guiTop, 0).
+                offsetX = bounds.snowfall$guiLeft();
+                offsetY = bounds.snowfall$guiTop();
+            }
+        }
         int boxX = x + 12;
         int boxY = y - 12;
         int boxHeight = 8;
         if (textLines.size() > 1) {
             boxHeight += 2 + (textLines.size() - 1) * 10;
         }
-        if (boxX + maxLineWidth > this.width) {
+        if (boxX + offsetX + maxLineWidth > this.width) {
             boxX -= 28 + maxLineWidth;
         }
-        if (boxY + boxHeight + 6 > this.height) {
-            boxY = this.height - boxHeight - 6;
+        if (boxY + offsetY + boxHeight + 6 > this.height) {
+            boxY = this.height - offsetY - boxHeight - 6;
         }
-        SnowGuiElements.addOccludingRect(boxX - 4, boxY - 4, maxLineWidth + 8, boxHeight + 8);
+        SnowGuiElements.addOccludingRect(boxX + offsetX - 4, boxY + offsetY - 4, maxLineWidth + 8, boxHeight + 8);
     }
 }

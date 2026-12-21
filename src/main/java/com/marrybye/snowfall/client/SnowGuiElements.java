@@ -116,6 +116,11 @@ public final class SnowGuiElements {
         if (screen == null || !Config.enabled || !Config.guiSnowCover) {
             return;
         }
+        if (Config.isScreenBlacklisted(
+            screen.getClass()
+                .getName())) {
+            return;
+        }
 
         RECTS.clear();
         RECTS.addAll(CAPTURED);
@@ -135,6 +140,11 @@ public final class SnowGuiElements {
         if (screen == null || !Config.enabled || !Config.guiSnowCover) {
             return;
         }
+        if (Config.isScreenBlacklisted(
+            screen.getClass()
+                .getName())) {
+            return;
+        }
         if (!(screen instanceof IGuiContainerSlots)) {
             return;
         }
@@ -143,19 +153,28 @@ public final class SnowGuiElements {
             return;
         }
 
+        int panelLeft = 0;
+        int panelTop = 0;
+        int panelRight = screen.width;
+        int panelBottom = screen.height;
+        if (screen instanceof IGuiContainerBounds) {
+            IGuiContainerBounds bounds = (IGuiContainerBounds) screen;
+            panelLeft = Math.max(0, bounds.snowfall$guiLeft());
+            panelTop = Math.max(0, bounds.snowfall$guiTop());
+            panelRight = Math.min(screen.width, bounds.snowfall$guiLeft() + bounds.snowfall$guiWidth());
+            panelBottom = Math.min(screen.height, bounds.snowfall$guiTop() + bounds.snowfall$guiHeight());
+        }
         SLOT_RECTS.clear();
         for (Slot slot : slots) {
-            if (slot == null) {
+            if (slot == null || !slot.func_111238_b()) {
                 continue;
             }
-            SLOT_RECTS.add(
-                new SnowGuiRect(
-                    guiLeft + slot.xDisplayPosition - 1,
-                    guiTop + slot.yDisplayPosition - 3,
-                    18,
-                    3,
-                    false,
-                    3));
+            int capX = guiLeft + slot.xDisplayPosition - 1;
+            int capY = guiTop + slot.yDisplayPosition - 3;
+            if (capX < panelLeft || capY < panelTop || capX + 18 > panelRight || capY + 3 > panelBottom) {
+                continue;
+            }
+            SLOT_RECTS.add(new SnowGuiRect(capX, capY, 18, 3, false, 3));
         }
         drawRects(screen.width, screen.height, SLOT_RECTS);
     }
@@ -166,7 +185,7 @@ public final class SnowGuiElements {
      * spectator mode) cancels or hides the hotbar.
      */
     public static void renderHotbarCaps(int width, int height) {
-        if (!Config.enabled || !Config.guiSnowCover) {
+        if (!Config.enabled || !Config.guiHudSnowCover) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
@@ -190,7 +209,7 @@ public final class SnowGuiElements {
 
     /** Draws HUD snow caps for optional overlays such as Xaero's Minimap. */
     public static void renderHudOverlayCaps(int width, int height) {
-        if (!Config.enabled || !Config.guiSnowCover) {
+        if (!Config.enabled || !Config.guiHudSnowCover) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
@@ -207,7 +226,7 @@ public final class SnowGuiElements {
      * the level number, so the number stays on top of the snow.
      */
     public static void renderExperienceCap(int width, int height) {
-        if (!Config.enabled || !Config.guiSnowCover) {
+        if (!Config.enabled || !Config.guiHudSnowCover) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
@@ -330,7 +349,7 @@ public final class SnowGuiElements {
         }
         SEEN.clear();
 
-        GuiRenderState state = GuiRenderState.capture();
+        GuiRenderState.push();
         try {
             GuiRenderState.beginGui2d(true);
             Minecraft.getMinecraft()
@@ -344,7 +363,7 @@ public final class SnowGuiElements {
             }
             tessellator.draw();
         } finally {
-            state.restore();
+            GuiRenderState.pop();
         }
     }
 

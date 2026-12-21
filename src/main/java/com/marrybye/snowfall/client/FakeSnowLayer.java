@@ -1,5 +1,6 @@
 package com.marrybye.snowfall.client;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockSnow;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.IIcon;
@@ -14,6 +15,9 @@ public final class FakeSnowLayer extends BlockSnow {
 
     public FakeSnowLayer() {
         super();
+        // Match the real snow layer, which gets this flag from the vanilla block registry loop because its light
+        // opacity is zero. Renderers that inspect the block directly must see the same lighting rules.
+        this.useNeighborBrightness = true;
     }
 
     @Override
@@ -27,9 +31,48 @@ public final class FakeSnowLayer extends BlockSnow {
             // The bottom face is always buried in the supporting block.
             return false;
         }
-        // Always add the top and sides. Vanilla culls a side when the neighbouring block reports itself as opaque,
-        // which
-        // left a see-through hole when a real snow layer or snow block was placed beside the covered block.
+        double targetTop = -1.0D;
+        if (world instanceof SnowRenderUtil.FakeSnowAccess) {
+            targetTop = ((SnowRenderUtil.FakeSnowAccess) world).snowfallTargetTop();
+        }
+        if (side == 1) {
+            if (targetTop >= 1.0D - 0.0001D) {
+                Block above = world.getBlock(x, y, z);
+                if (above != null && above.isOpaqueCube()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        Block neighbor = world.getBlock(x, y, z);
+        if (neighbor == null) {
+            return true;
+        }
+        if (neighbor.isOpaqueCube() || neighbor == Blocks.snow) {
+            return false;
+        }
+        if (neighbor == Blocks.snow_layer) {
+            int neighborLayers = (world.getBlockMetadata(x, y, z) & 7) + 1;
+            double neighborTop = Math.min(1.0D, neighborLayers * 0.125D);
+            if (targetTop < 0.0D || neighborTop >= targetTop - 0.0001D) {
+                return false;
+            }
+        }
+        int neighborSnow = SnowLoggingAccess.layers(world, x, y, z);
+        if (neighborSnow > 0) {
+            double neighborTop = SnowRenderUtil.snowTopHeight(neighbor, world.getBlockMetadata(x, y, z), neighborSnow);
+            if (targetTop < 0.0D || neighborTop >= targetTop - 0.0001D) {
+                return false;
+            }
+        }
         return true;
+    }
+
+    /** Small indirection so this client-only class does not need to duplicate the map lookup. */
+    private static final class SnowLoggingAccess {
+
+        private static int layers(IBlockAccess world, int x, int y, int z) {
+            return com.marrybye.snowfall.common.world.SnowLogging.getLayers(world, x, y, z);
+        }
     }
 }

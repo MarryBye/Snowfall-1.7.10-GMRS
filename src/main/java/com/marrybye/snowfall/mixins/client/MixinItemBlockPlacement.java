@@ -1,4 +1,4 @@
-package com.marrybye.snowfall.mixins;
+package com.marrybye.snowfall.mixins.client;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.marrybye.snowfall.Config;
-import com.marrybye.snowfall.common.world.SnowClientData;
+import com.marrybye.snowfall.client.SnowClientData;
 import com.marrybye.snowfall.common.world.SnowLogging;
 
 /**
@@ -35,7 +35,10 @@ public class MixinItemBlockPlacement {
     @Inject(method = "func_150936_a", at = @At("HEAD"), cancellable = true)
     private void snowfall$allowSnowlogPlacement(World world, int x, int y, int z, int side, EntityPlayer player,
         ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-        if (stack == null || stack.getItem() != Item.getItemFromBlock(Blocks.snow_layer) || !Config.realSnowLogging) {
+        if (stack == null || stack.getItem() != Item.getItemFromBlock(Blocks.snow_layer)
+            || !Config.enabled
+            || !Config.snowLogging
+            || !Config.realSnowLogging) {
             return;
         }
         Block clicked = world.getBlock(x, y, z);
@@ -84,9 +87,9 @@ public class MixinItemBlockPlacement {
         Block placed = world.getBlock(x, y, z);
         int placedMeta = world.getBlockMetadata(x, y, z);
         if (SnowLogging.canHoldSnow(placed, placedMeta)) {
-            int clamped = Math.max(1, Math.min(Math.min(SnowLogging.MAX_LAYERS, Config.snowMaxLayers), layers));
+            int clamped = Math.max(1, Math.min(SnowLogging.maxLayersForBlock(placed, placedMeta), layers));
             SnowClientData.set(x, y, z, clamped);
-            world.markBlockRangeForRenderUpdate(x, y - 1, z, x, y, z);
+            world.markBlockRangeForRenderUpdate(x - 1, y - 1, z - 1, x + 1, y + 1, z + 1);
         }
     }
 }

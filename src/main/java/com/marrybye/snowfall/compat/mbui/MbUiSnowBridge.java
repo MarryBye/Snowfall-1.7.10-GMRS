@@ -28,14 +28,16 @@ public final class MbUiSnowBridge {
     private MbUiSnowBridge() {}
 
     public static void collect(GuiScreen screen, List<SnowGuiRect> out) {
-        if (failed || !SCREEN_CLASS.equals(
-            screen.getClass()
-                .getName())) {
+        if (failed || screen == null) {
+            return;
+        }
+        Class<?> baseClass = findMbConfigScreenClass(screen.getClass());
+        if (baseClass == null) {
             return;
         }
         ScreenAccess access = SCREENS.get(screen);
         if (access == null) {
-            access = ScreenAccess.create(screen.getClass());
+            access = ScreenAccess.create(baseClass);
             if (access == null) {
                 failed = true;
                 return;
@@ -43,6 +45,18 @@ public final class MbUiSnowBridge {
             SCREENS.put(screen, access);
         }
         access.collect(screen, out);
+    }
+
+    /** Walks the superclass chain so every subclass of MbConfigScreen is recognized. */
+    private static Class<?> findMbConfigScreenClass(Class<?> type) {
+        Class<?> current = type;
+        while (current != null) {
+            if (SCREEN_CLASS.equals(current.getName())) {
+                return current;
+            }
+            current = current.getSuperclass();
+        }
+        return null;
     }
 
     private static Field publicField(Object target, String name) {
@@ -149,9 +163,17 @@ public final class MbUiSnowBridge {
         }
 
         private static Field privateField(Class<?> type, String name) throws NoSuchFieldException {
-            Field field = type.getDeclaredField(name);
-            field.setAccessible(true);
-            return field;
+            Class<?> current = type;
+            while (current != null) {
+                try {
+                    Field field = current.getDeclaredField(name);
+                    field.setAccessible(true);
+                    return field;
+                } catch (NoSuchFieldException ignored) {
+                    current = current.getSuperclass();
+                }
+            }
+            throw new NoSuchFieldException(name);
         }
 
         void collect(GuiScreen screen, List<SnowGuiRect> out) {

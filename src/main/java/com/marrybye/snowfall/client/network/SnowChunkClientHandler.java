@@ -3,8 +3,8 @@ package com.marrybye.snowfall.client.network;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.World;
 
+import com.marrybye.snowfall.client.SnowClientData;
 import com.marrybye.snowfall.common.network.SnowChunkMessage;
-import com.marrybye.snowfall.common.world.SnowClientData;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
@@ -17,20 +17,29 @@ public class SnowChunkClientHandler implements IMessageHandler<SnowChunkMessage,
         if (ctx.side.isClient()) {
             final int chunkX = message.getChunkX();
             final int chunkZ = message.getChunkZ();
-            final int[] xs = message.getXs();
-            final int[] ys = message.getYs();
-            final int[] zs = message.getZs();
-            final int[] layers = message.getLayers();
+            final short[] positions = message.getPositions();
+            final byte[] layers = message.getLayers();
             Minecraft.getMinecraft()
                 .func_152344_a(() -> {
                     SnowClientData.clearChunk(chunkX, chunkZ);
-                    if (xs != null && xs.length > 0) {
+                    if (positions != null && positions.length > 0) {
                         int minY = 255;
                         int maxY = 0;
-                        for (int i = 0; i < xs.length; i++) {
-                            SnowClientData.set(xs[i], ys[i], zs[i], layers[i]);
-                            if (ys[i] < minY) minY = ys[i];
-                            if (ys[i] > maxY) maxY = ys[i];
+                        for (int i = 0; i < positions.length; i++) {
+                            int pos = positions[i] & 0xFFFF;
+                            int localX = pos >>> 12 & 15;
+                            int localZ = pos >>> 8 & 15;
+                            int y = pos & 255;
+                            int x = (chunkX << 4) + localX;
+                            int z = (chunkZ << 4) + localZ;
+                            int layer = layers == null ? 0 : layers[i] & 255;
+                            SnowClientData.set(x, y, z, layer);
+                            if (y < minY) {
+                                minY = y;
+                            }
+                            if (y > maxY) {
+                                maxY = y;
+                            }
                         }
                         World world = Minecraft.getMinecraft().theWorld;
                         if (world != null) {

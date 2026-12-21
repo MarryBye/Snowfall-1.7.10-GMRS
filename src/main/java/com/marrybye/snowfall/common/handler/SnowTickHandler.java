@@ -1,5 +1,8 @@
 package com.marrybye.snowfall.common.handler;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldInfo;
@@ -15,21 +18,26 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 /** Server-side accumulation and weather driver. */
 public class SnowTickHandler {
 
+    private final Set<Long> uniqueChunks = new HashSet<Long>();
+
     @SubscribeEvent
     public void onWorldTick(TickEvent.WorldTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.world == null || event.world.isRemote) {
             return;
         }
         World world = event.world;
-        if (!Config.enabled || world.provider.dimensionId != 0) {
+        if (!Config.enabled || SnowSupport.isExcludedDimension(world)) {
             return;
         }
+        if (SnowLegacyMigration.hasPending()) {
+            SnowLegacyMigration.migratePending(world);
+        }
         if (world.getTotalWorldTime() % 20L == 0L) {
-            SnowLegacyMigration.migrate(world);
+            SnowChunkHandler.processPendingRetrofit(world);
             SnowLogging.cleanup(world);
         }
 
-        if (Config.absoluteWinter && Config.forceWinterWeather) {
+        if (SnowSupport.isAbsoluteWinter(world) && Config.forceWinterWeather) {
             WorldInfo info = world.getWorldInfo();
             if (!info.isRaining()) {
                 info.setRaining(true);
@@ -54,6 +62,7 @@ public class SnowTickHandler {
             return;
         }
 
+        uniqueChunks.clear();
         for (EntityPlayer player : world.playerEntities) {
             int centerX = ((int) Math.floor(player.posX)) >> 4;
             int centerZ = ((int) Math.floor(player.posZ)) >> 4;
@@ -63,15 +72,24 @@ public class SnowTickHandler {
                         .chunkExists(chunkX, chunkZ)) {
                         continue;
                     }
-                    for (int attempt = 0; attempt < attempts; attempt++) {
-                        int x = (chunkX << 4) + world.rand.nextInt(16);
-                        int z = (chunkZ << 4) + world.rand.nextInt(16);
-                        if (SnowSupport.isSnowingAt(world, x, z)) {
-                            SnowSupport.accumulateColumn(world, x, z);
-                        } else if (Config.snowMelting) {
-                            SnowSupport.meltColumn(world, x, z);
-                        }
+                    uniqueChunks.add(Long.valueOf(SnowLogging.chunkKey(chunkX, chunkZ)));
+                }
+            }
+        }
+        for (Long keyObj : uniqueChunks) {
+            long key = keyObj.longValue();
+            int chunkX = SnowLogging.chunkXFromKey(key);
+            int chunkZ = SnowLogging.chunkZFromKey(key);
+            for (int attempt = 0; attempt < attempts; attempt++) {
+                int x = (chunkX << 4) + world.rand.nextInt(16);
+                int z = (chunkZ << 4) + world.rand.nextInt(16);
+                if (SnowSupport.isSnowingAt(world, x, z)) {
+                    SnowSupport.accumulateColumn(world, x, z);
+                    if (Config.snowMelting) {
+                        SnowSupport.meltByLight(world, x, z);
                     }
+                } else if (Config.snowMelting) {
+                    SnowSupport.meltColumn(world, x, z);
                 }
             }
         }
