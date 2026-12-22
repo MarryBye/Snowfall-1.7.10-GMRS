@@ -8,6 +8,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldInfo;
 
 import com.marrybye.snowfall.Config;
+import com.marrybye.snowfall.common.world.SnowChunkStorage;
 import com.marrybye.snowfall.common.world.SnowLegacyMigration;
 import com.marrybye.snowfall.common.world.SnowLogging;
 import com.marrybye.snowfall.common.world.SnowSupport;
@@ -26,6 +27,7 @@ public class SnowTickHandler {
             return;
         }
         World world = event.world;
+        SnowChunkStorage.dropUnloaded(world);
         if (!Config.enabled || SnowSupport.isExcludedDimension(world)) {
             return;
         }
@@ -52,10 +54,6 @@ public class SnowTickHandler {
             return;
         }
         int interval = Math.max(1, Config.snowAccumulationIntervalTicks);
-        if (world.getTotalWorldTime() % interval != 0L) {
-            return;
-        }
-
         int radius = Math.max(0, Config.snowAccumulationRadius);
         int attempts = Math.max(0, Config.snowAccumulationAttempts);
         if (attempts == 0) {
@@ -68,8 +66,11 @@ public class SnowTickHandler {
             int centerZ = ((int) Math.floor(player.posZ)) >> 4;
             for (int chunkX = centerX - radius; chunkX <= centerX + radius; chunkX++) {
                 for (int chunkZ = centerZ - radius; chunkZ <= centerZ + radius; chunkZ++) {
-                    if (!world.getChunkProvider()
-                        .chunkExists(chunkX, chunkZ)) {
+                    // Every chunk is visited once per interval, but on its own tick, so the work is spread out instead
+                    // of hitting one tick for all players.
+                    if (Math.floorMod(world.getTotalWorldTime() + chunkX * 7L + chunkZ * 17L, (long) interval) != 0L
+                        || !world.getChunkProvider()
+                            .chunkExists(chunkX, chunkZ)) {
                         continue;
                     }
                     uniqueChunks.add(Long.valueOf(SnowLogging.chunkKey(chunkX, chunkZ)));

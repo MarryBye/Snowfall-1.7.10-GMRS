@@ -3,10 +3,13 @@ package com.marrybye.snowfall;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import com.marrybye.snowfall.common.world.SnowChunkStorage;
+
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStoppedEvent;
 
 @Mod(
     modid = Snowfall.MODID,
@@ -32,6 +35,11 @@ public class Snowfall {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         proxy.init(event);
+    }
+
+    @Mod.EventHandler
+    public void serverStopped(FMLServerStoppedEvent event) {
+        SnowChunkStorage.clearAll();
     }
 
     /** Writes a diagnostic message only when debugLogging is enabled in the config. */

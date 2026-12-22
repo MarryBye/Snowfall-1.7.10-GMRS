@@ -85,6 +85,12 @@ public class BlockPowderSnow extends Block {
         return world.getBlock(x, y, z) != this && super.shouldSideBeRendered(world, x, y, z, side);
     }
 
+    /** The snow material is replaceable, but like in the modern game a placed block must not delete powder snow. */
+    @Override
+    public boolean isReplaceable(IBlockAccess world, int x, int y, int z) {
+        return false;
+    }
+
     @Override
     public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
         return null;
@@ -170,7 +176,7 @@ public class BlockPowderSnow extends Block {
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX,
         float hitY, float hitZ) {
         ItemStack held = player.getCurrentEquippedItem();
-        if (held == null || held.getItem() != Items.bucket) {
+        if (held == null || held.getItem() != Items.bucket || !player.canPlayerEdit(x, y, z, side, held)) {
             return false;
         }
         if (!world.isRemote) {

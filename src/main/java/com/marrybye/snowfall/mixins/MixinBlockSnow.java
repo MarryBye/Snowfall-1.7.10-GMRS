@@ -39,7 +39,10 @@ public class MixinBlockSnow {
         if (existing != Blocks.snow_layer && existing.getMaterial() != Material.air) {
             return;
         }
-        cir.setReturnValue(SnowSupport.canSupportSnow(world, x, y - 1, z));
+        // Only adds support; everything vanilla accepts stays valid.
+        if (SnowSupport.canSupportSnow(world, x, y - 1, z)) {
+            cir.setReturnValue(true);
+        }
     }
 
     @Inject(method = "updateTick", at = @At("HEAD"), cancellable = true)

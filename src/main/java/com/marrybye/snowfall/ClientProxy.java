@@ -16,6 +16,7 @@ import com.marrybye.snowfall.common.network.SnowChunkMessage;
 import com.marrybye.snowfall.common.network.SnowConfigSyncMessage;
 import com.marrybye.snowfall.common.network.SnowLayerMessage;
 import com.marrybye.snowfall.common.network.SnowfallNetwork;
+import com.marrybye.snowfall.common.world.SnowChunkStorage;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
@@ -42,6 +43,11 @@ public class ClientProxy extends CommonProxy {
     @Override
     public int getClientSnowLayers(int x, int y, int z) {
         return SnowClientData.get(x, y, z);
+    }
+
+    @Override
+    public SnowChunkStorage.ChunkSnow getClientSnowChunk(int chunkX, int chunkZ) {
+        return SnowClientData.getChunk(chunkX, chunkZ);
     }
 
     @Override

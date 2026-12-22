@@ -8,14 +8,15 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockDoublePlant;
 import net.minecraft.block.BlockFenceGate;
-import net.minecraft.block.BlockSlab;
-import net.minecraft.block.BlockStairs;
+import net.minecraft.block.BlockRailBase;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.management.PlayerManager;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -25,8 +26,7 @@ import com.marrybye.snowfall.Config;
 import com.marrybye.snowfall.Snowfall;
 import com.marrybye.snowfall.common.network.SnowLayerMessage;
 import com.marrybye.snowfall.common.network.SnowfallNetwork;
-
-import cpw.mods.fml.common.network.NetworkRegistry;
+import com.marrybye.snowfall.compat.oceansandcaves.OceansSnowBridge;
 
 /**
  * Visual snowlogging with persistent state. 1.7.10 has exactly one block per position, so a real extra snow block
@@ -69,7 +69,7 @@ public final class SnowLogging {
         if ((block instanceof BlockDoor || block instanceof BlockDoublePlant) && (metadata & 8) != 0) {
             return snowlog(world, x, y - 1, z, playSound, sendSync);
         }
-        if (!canHoldSnow(block, metadata)) {
+        if (!canHoldSnow(block, metadata) || OceansSnowBridge.isWaterlogged(world, x, y, z)) {
             return false;
         }
         int layers = SnowChunkStorage.getLayers(world.provider.dimensionId, x, y, z);
@@ -184,11 +184,30 @@ public final class SnowLogging {
     }
 
     /**
-     * Collision box of the visual snow layer at a snowlogged position, or null when the position adds no collision.
-     * Open doors and fence gates never block passage, and one snow layer has no collision (matching vanilla).
+     * Clears the snow around a sapling or mushroom that is about to grow. A snow layer left behind by the removed
+     * plant would occupy the trunk position and make every growth attempt fail.
      */
-    public static AxisAlignedBB getCollisionBox(World world, int x, int y, int z) {
-        if (!Config.enabled || !Config.snowLogging || !Config.realSnowLogging) {
+    public static void clearForGrowth(World world, int x, int y, int z) {
+        if (world.isRemote) {
+            return;
+        }
+        Block plant = world.getBlock(x, y, z);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (world.getBlock(x + dx, y, z + dz) == plant && takeLayersSilent(world, x + dx, y, z + dz) > 0) {
+                    sync(world, x + dx, y, z + dz);
+                }
+            }
+        }
+    }
+
+    /**
+     * Collision box of the visual snow layer at a snowlogged position, or null when the position adds no collision.
+     * Open doors, open fence gates and rails never block passage, and one snow layer has no collision (matching
+     * vanilla).
+     */
+    public static AxisAlignedBB getCollisionBox(World world, int x, int y, int z, int layers) {
+        if (layers <= 1) {
             return null;
         }
         Block block = world.getBlock(x, y, z);
@@ -202,15 +221,11 @@ public final class SnowLogging {
         if (block instanceof BlockFenceGate && BlockFenceGate.isFenceGateOpen(meta)) {
             return null;
         }
-        int layers = SnowChunkStorage.getLayers(world.provider.dimensionId, x, y, z);
-        if (layers <= 0) {
+        // Minecarts move through the collision boxes ahead of them, so snow on a track must never be solid.
+        if (block instanceof BlockRailBase) {
             return null;
         }
-        double base = 0.0D;
-        if (block instanceof BlockSlab && !block.isOpaqueCube() && (meta & 8) == 0
-            || block instanceof BlockStairs && (meta & 4) == 0) {
-            base = 0.5D;
-        }
+        double base = SnowBlockRegistry.hasHalfBase(block, meta) ? 0.5D : 0.0D;
         double top = Math.min(base > 0.0D ? 1.0D : 0.875D, base + Math.max(0, layers - 1) * 0.125D);
         if (top <= base + 0.0001D) {
             return null;
@@ -267,12 +282,15 @@ public final class SnowLogging {
                 int z = chunkZ << 4 | localZ;
                 Block block = world.getBlock(x, y, z);
                 int meta = world.getBlockMetadata(x, y, z);
-                if (canHoldSnow(block, meta)) {
+                boolean flooded = OceansSnowBridge.isWaterlogged(world, x, y, z);
+                if (canHoldSnow(block, meta) && !flooded) {
                     continue;
                 }
                 SnowChunkStorage.setLayers(world, x, y, z, 0);
                 sync(world, x, y, z);
-                if (block.getMaterial() == Material.air) {
+                if (flooded) {
+                    dropSnowball(world, x, y, z, layers);
+                } else if (block.getMaterial() == Material.air) {
                     placeRealSnow(world, x, y, z, layers);
                 } else if (SnowSupport.canSupportSnow(world, x, y, z)) {
                     placeRealSnow(world, x, y + 1, z, layers);
@@ -289,21 +307,23 @@ public final class SnowLogging {
         if (world.isRemote) {
             return;
         }
-        double radius = 160.0D;
-        if (world instanceof WorldServer) {
-            try {
-                MinecraftServer server = ((WorldServer) world).func_73046_m();
-                if (server != null && server.getConfigurationManager() != null) {
-                    radius = server.getConfigurationManager()
-                        .getViewDistance() * 16.0D + 32.0D;
-                }
-            } catch (Throwable ignored) {
-                radius = 160.0D;
-            }
+        if (!(world instanceof WorldServer)) {
+            return;
         }
-        SnowfallNetwork.INSTANCE.sendToAllAround(
-            new SnowLayerMessage(x, y, z, getLayers(world, x, y, z)),
-            new NetworkRegistry.TargetPoint(world.provider.dimensionId, x + 0.5D, y + 0.5D, z + 0.5D, radius));
+        // Only players that already hold the chunk: anyone else gets the full state when the chunk is sent, and an
+        // update for an unknown chunk would stay on that client as ghost snow.
+        PlayerManager manager = ((WorldServer) world).getPlayerManager();
+        SnowLayerMessage message = null;
+        for (EntityPlayer player : world.playerEntities) {
+            if (!(player instanceof EntityPlayerMP)
+                || !manager.isPlayerWatchingChunk((EntityPlayerMP) player, x >> 4, z >> 4)) {
+                continue;
+            }
+            if (message == null) {
+                message = new SnowLayerMessage(x, y, z, getLayers(world, x, y, z));
+            }
+            SnowfallNetwork.INSTANCE.sendTo(message, (EntityPlayerMP) player);
+        }
     }
 
     public static long chunkKey(int chunkX, int chunkZ) {

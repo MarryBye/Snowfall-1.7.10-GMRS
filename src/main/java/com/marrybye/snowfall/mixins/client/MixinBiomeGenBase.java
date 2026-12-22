@@ -22,7 +22,8 @@ public class MixinBiomeGenBase {
     @Inject(method = "getEnableSnow", at = @At("HEAD"), cancellable = true)
     private void snowfall$getEnableSnow(CallbackInfoReturnable<Boolean> cir) {
         Minecraft minecraft = Minecraft.getMinecraft();
-        if (minecraft == null || minecraft.theWorld == null) {
+        // The integrated server shares this class but may ask for another dimension than the one the player is in.
+        if (minecraft == null || minecraft.theWorld == null || !minecraft.func_152345_ab()) {
             return;
         }
         if (SnowSupport.isAbsoluteWinter(minecraft.theWorld)

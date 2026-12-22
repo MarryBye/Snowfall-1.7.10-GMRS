@@ -39,6 +39,9 @@ Optional integrations are detected at runtime and are not required to play:
 - Et Futurum Requiem
 - Xaero's Minimap
 - Biomes O' Plenty
+- Oceans And Caves
+- Tectonic Continents
+- Hydrogenium
 
 Snow caps follow supported widgets, the offhand hotbar slot and the minimap frame, and stay hidden while a HUD element
 is hidden. Biomes O' Plenty leaves and plants receive the frost tint through a late mixin loaded only when that mod is
@@ -78,7 +81,8 @@ diggable visual layer. The layer depth lives in the chunk's NBT data through a c
 a tile entity. The block keeps its collision, fence connections, redstone, door logic, chest inventory and anvil GUI.
 Sneak and right-click with a shovel to remove one layer and collect snowballs. Normal interactions with chests, doors
 and anvils keep working. A single layer has no collision; from the second layer snow adds collision so the player can
-step onto it. Open doors and open fence gates never block passage.
+step onto it. Open doors, open fence gates and rails never block passage. A fence or slab that Oceans And Caves has
+waterlogged takes no snow. Saplings and mushrooms shed their snow when they grow.
 
 Breaking a snowcovered block converts its snow into a real snow layer in the same tick. Any other block change, such
 as an explosion, flowing water, fire, a piston or breaking the ground under a snowcovered plant, converts or drops the
@@ -97,7 +101,8 @@ snowlogging is enabled.
 
 Snow builds up during snowfall, with separate control over layers per block and total stack height. Lower blocks in
 a tall stack fill to a full block so the next block can start on top, while the top block is limited by its layer
-setting. Snow on leaves is limited to one block so canopies do not grow towers. Optional snow smoothing prefers
+setting. Full snow blocks count as ground, so snow also settles on snowy terrain and builds. No automatic snow appears
+where the block light is 10 or higher. Snow on leaves is limited to one block so canopies do not grow towers. Optional snow smoothing prefers
 growing lower neighbouring columns when one column is much taller. Snow under tree canopies reaches the ground even
 when leaves, vines or moss are present, while wooden planks and roofs under a tree are treated as normal support
 rather than tree trunks. Snow and ice melting continues near warm light sources even during snowfall.
@@ -112,7 +117,9 @@ blacklists can include modded blocks by registry name and metadata.
 
 Absolute winter makes every biome in the configured dimensions act as a snowy biome without changing the biome
 identity. It is enabled before world creation for new chunks. Generation freezes surface water, quenches surface lava
-when enabled, places top snow and under-tree snow, and marks the chunks touched by the population window as covered.
+when enabled, and places top snow and under-tree snow, also on lakes and tree crowns that reach into neighbouring
+chunks. Water under roofs and in caves stays liquid. A chunk is marked as covered once no neighbour from before the
+winter shares it; the retrofit covers the others.
 The weather and rain renderer use the absolute winter rules, and vanilla snow and ice still work when Snowfall is
 disabled or a biome is not snowy.
 
@@ -148,8 +155,8 @@ The powder snow block and bucket textures come from Minecraft 26.4 and remain Mo
 
 The MBUI configuration screen exposes every option, including gameplay lists, GUI options and debug logging. Changes
 are staged, applied with `Apply`, saved to the Forge configuration file, and reflected in the UI. On a multiplayer
-client the server sends its gameplay configuration on login; the client applies it immediately and restores the local
-configuration after leaving the server. Debug logging is off by default and all diagnostic messages go through the
+client the server sends its gameplay configuration on login and whenever it changes; the client applies it immediately
+and restores the local configuration after leaving the server. Saving options there keeps the local gameplay values. Debug logging is off by default and all diagnostic messages go through the
 mod's debug logger only when it is enabled.
 
 ## License

@@ -10,6 +10,7 @@ import net.minecraft.item.ItemSpade;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.terraingen.SaplingGrowTreeEvent;
 import net.minecraftforge.event.world.BlockEvent;
 
 import com.marrybye.snowfall.Config;
@@ -17,6 +18,7 @@ import com.marrybye.snowfall.Snowfall;
 import com.marrybye.snowfall.common.world.SnowLogging;
 import com.marrybye.snowfall.common.world.SnowSupport;
 
+import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
@@ -27,7 +29,8 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
  */
 public class SnowInteractionHandler {
 
-    @SubscribeEvent
+    /** Runs last, so protection mods can cancel the interaction first. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onInteract(PlayerInteractEvent event) {
         if (event.action != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) {
             return;
@@ -40,7 +43,7 @@ public class SnowInteractionHandler {
             return;
         }
         ItemStack held = player.getCurrentEquippedItem();
-        if (held == null) {
+        if (held == null || !player.canPlayerEdit(event.x, event.y, event.z, event.face, held)) {
             return;
         }
         World world = event.world;
@@ -83,6 +86,14 @@ public class SnowInteractionHandler {
                         + scraped.z
                         + ".");
             }
+        }
+    }
+
+    /** A sapling shakes off its snow before it grows; see {@link SnowLogging#clearForGrowth}. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onSaplingGrow(SaplingGrowTreeEvent event) {
+        if (event.getResult() != Event.Result.DENY) {
+            SnowLogging.clearForGrowth(event.world, event.x, event.y, event.z);
         }
     }
 

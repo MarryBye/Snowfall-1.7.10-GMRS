@@ -21,6 +21,10 @@ public final class SnowClientData {
 
     private SnowClientData() {}
 
+    public static SnowChunkStorage.ChunkSnow getChunk(int chunkX, int chunkZ) {
+        return BY_CHUNK.get(Long.valueOf(SnowLogging.chunkKey(chunkX, chunkZ)));
+    }
+
     public static int get(int x, int y, int z) {
         SnowChunkStorage.ChunkSnow chunk = BY_CHUNK.get(Long.valueOf(SnowLogging.chunkKey(x >> 4, z >> 4)));
         if (chunk == null) {

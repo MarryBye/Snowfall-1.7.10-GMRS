@@ -6,7 +6,6 @@ import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
 
 import com.marrybye.snowfall.Config;
-import com.marrybye.snowfall.common.world.SnowSupport;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.network.FMLNetworkEvent;
@@ -28,10 +27,9 @@ public class SnowClientSyncHandler {
     @SubscribeEvent
     public void onWorldUnload(WorldEvent.Unload event) {
         if (event.world != null && event.world.isRemote) {
+            // Also posted on every dimension change, so the server configuration has to stay until the disconnect.
             SnowClientData.clear();
             SnowBakedData.clear();
-            Config.restoreLocalConfig();
-            SnowSupport.onConfigChanged();
         }
     }
 
@@ -39,18 +37,13 @@ public class SnowClientSyncHandler {
     public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc == null) {
-            restoreConfig();
+            Config.restoreLocalConfig();
             return;
         }
         mc.func_152344_a(() -> {
-            restoreConfig();
+            Config.restoreLocalConfig();
             SnowClientData.clear();
             SnowBakedData.clear();
         });
-    }
-
-    private static void restoreConfig() {
-        Config.restoreLocalConfig();
-        SnowSupport.onConfigChanged();
     }
 }

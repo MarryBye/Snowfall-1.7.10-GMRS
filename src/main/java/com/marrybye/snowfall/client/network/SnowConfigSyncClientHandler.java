@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 import com.marrybye.snowfall.Config;
 import com.marrybye.snowfall.Snowfall;
 import com.marrybye.snowfall.common.network.SnowConfigSyncMessage;
-import com.marrybye.snowfall.common.world.SnowSupport;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
@@ -22,15 +21,23 @@ public class SnowConfigSyncClientHandler implements IMessageHandler<SnowConfigSy
         final Config.Snapshot incoming = message.getSnapshot();
         Minecraft.getMinecraft()
             .func_152344_a(() -> {
+                if (Minecraft.getMinecraft()
+                    .isIntegratedServerRunning()) {
+                    // The host shares these fields with its own server.
+                    return;
+                }
                 boolean beforeWinter = Config.absoluteWinter;
                 boolean beforeEnabled = Config.enabled;
                 boolean beforeLogging = Config.snowLogging;
                 boolean beforeReal = Config.realSnowLogging;
+                boolean beforeLeaves = Config.snowyLeaves;
+                boolean beforePlants = Config.snowyPlants;
                 Config.applyServerSync(incoming);
-                SnowSupport.onConfigChanged();
                 boolean visualChanged = beforeWinter != Config.absoluteWinter || beforeEnabled != Config.enabled
                     || beforeLogging != Config.snowLogging
-                    || beforeReal != Config.realSnowLogging;
+                    || beforeReal != Config.realSnowLogging
+                    || beforeLeaves != Config.snowyLeaves
+                    || beforePlants != Config.snowyPlants;
                 Minecraft mc = Minecraft.getMinecraft();
                 if (visualChanged && mc.renderGlobal != null) {
                     mc.renderGlobal.loadRenderers();

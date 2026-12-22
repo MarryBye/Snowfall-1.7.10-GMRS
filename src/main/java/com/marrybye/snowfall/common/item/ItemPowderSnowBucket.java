@@ -66,12 +66,13 @@ public class ItemPowderSnowBucket extends Item {
             x++;
         }
 
-        if (!player.canPlayerEdit(x, y, z, side, stack)) {
+        // Same protection checks as the vanilla bucket, including the server spawn area.
+        if (!world.canMineBlock(player, hit.blockX, hit.blockY, hit.blockZ)
+            || !player.canPlayerEdit(x, y, z, side, stack)) {
             return stack;
         }
         Block target = world.getBlock(x, y, z);
-        if (!world.isAirBlock(x, y, z) && !target.getMaterial()
-            .isReplaceable()) {
+        if (y < 0 || y > 255 || !world.isAirBlock(x, y, z) && !target.isReplaceable(world, x, y, z)) {
             return stack;
         }
 

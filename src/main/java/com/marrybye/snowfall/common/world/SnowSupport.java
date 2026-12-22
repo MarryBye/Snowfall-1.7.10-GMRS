@@ -11,7 +11,6 @@ import net.minecraft.block.BlockSlab;
 import net.minecraft.block.BlockStairs;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
-import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -46,10 +45,17 @@ public final class SnowSupport {
     private static final int COLUMN_SNOW = 2;
 
     /**
-     * Static per-biome-ID cache for non-temperature-varying snowy tags/names (0 = unknown, 1 = not static snowy,
-     * 2 = always snowy, -1 = excluded/never snowy).
+     * Per-biome-ID class that does not depend on the temperature at a position: 0 = unknown, otherwise one of the
+     * BIOME_ constants.
      */
     private static volatile byte[] BIOME_SNOWY_CACHE = new byte[256];
+    private static final byte BIOME_EXCLUDED = -1;
+    private static final byte BIOME_BY_TEMPERATURE = 1;
+    private static final byte BIOME_SNOWY = 2;
+    /** Listed in extraSnowyBiomes. */
+    private static final byte BIOME_FORCED_SNOWY = 3;
+    /** Vanilla snow and ice need a block light below this value. */
+    private static final int MAX_SNOW_LIGHT = 10;
     private static final ThreadLocal<Boolean> SUPPRESS_BLOCK_TINT = new ThreadLocal<Boolean>();
 
     private SnowSupport() {}
@@ -78,17 +84,7 @@ public final class SnowSupport {
 
     /** True when the biome belongs to the Nether/End or is listed in the excluded biomes config. */
     public static boolean isExcludedDimensionBiome(BiomeGenBase biome) {
-        if (biome == null) {
-            return true;
-        }
-        if (biome == BiomeGenBase.hell || biome == BiomeGenBase.sky) {
-            return true;
-        }
-        if (BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.NETHER)
-            || BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.END)) {
-            return true;
-        }
-        return matchesBiomeList(biome, Config.excludedBiomes);
+        return biome == null || biomeClass(biome) == BIOME_EXCLUDED;
     }
 
     public static boolean isAbsoluteWinter(World world) {
@@ -122,9 +118,6 @@ public final class SnowSupport {
             if (isExcludedDimension(world)) {
                 return false;
             }
-            if (isAbsoluteWinter(world)) {
-                return true;
-            }
         }
         // IBlockAccess.getBiomeGenForCoords is @SideOnly(CLIENT) and stripped from the dedicated server runtime, so
         // server and World callers must go through World. ChunkCache/WorldSlice fallback only runs on the client.
@@ -132,28 +125,46 @@ public final class SnowSupport {
         if (biome == null) {
             return false;
         }
-        if (isExcludedDimensionBiome(biome)) {
+        byte type = biomeClass(biome);
+        if (type == BIOME_EXCLUDED) {
             return false;
         }
-        if (matchesBiomeList(biome, Config.extraSnowyBiomes)) {
-            return true;
-        }
-        int id = biome.biomeID;
-        byte[] cache = BIOME_SNOWY_CACHE;
-        byte cached = (id >= 0 && id < cache.length) ? cache[id] : 0;
-        if (cached == 0) {
-            cached = classifyBiomeStatic(biome);
-            if (id >= 0 && id < cache.length) {
-                cache[id] = cached;
-            }
-        }
-        if (cached == -1) {
-            return false;
-        }
-        if (cached == 2) {
+        if (type != BIOME_BY_TEMPERATURE || isAbsoluteWinter(world)) {
             return true;
         }
         return biome.getEnableSnow() || biome.getFloatTemperature(x, y, z) <= 0.15F;
+    }
+
+    private static byte biomeClass(BiomeGenBase biome) {
+        int id = biome.biomeID;
+        byte[] cache = BIOME_SNOWY_CACHE;
+        boolean cacheable = id >= 0 && id < cache.length;
+        byte type = cacheable ? cache[id] : 0;
+        if (type == 0) {
+            type = classifyBiomeStatic(biome);
+            if (cacheable) {
+                cache[id] = type;
+            }
+        }
+        return type;
+    }
+
+    /**
+     * Temperature for the vanilla freezing check. Only absolute winter and biomes the user listed as snowy freeze water
+     * that would stay open otherwise; every other biome keeps its own temperature, so the open patches that Oceans And
+     * Caves leaves in a frozen ocean or the raised snow line of Tectonic Continents stay as they are.
+     */
+    public static float freezeTemperature(World world, int x, int z, float original) {
+        if (!Config.enabled || isExcludedDimension(world)) {
+            return original;
+        }
+        BiomeGenBase biome = world.getBiomeGenForCoords(x, z);
+        byte type = biome == null ? BIOME_EXCLUDED : biomeClass(biome);
+        if (type == BIOME_EXCLUDED) {
+            return original;
+        }
+        boolean forced = isAbsoluteWinter(world) ? Config.freezeWater : type == BIOME_FORCED_SNOWY;
+        return forced ? -1.0F : original;
     }
 
     private static boolean matchesBiomeList(BiomeGenBase biome, String[] entries) {
@@ -178,8 +189,17 @@ public final class SnowSupport {
     }
 
     private static byte classifyBiomeStatic(BiomeGenBase biome) {
+        if (biome == BiomeGenBase.hell || biome == BiomeGenBase.sky
+            || BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.NETHER)
+            || BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.END)
+            || matchesBiomeList(biome, Config.excludedBiomes)) {
+            return BIOME_EXCLUDED;
+        }
+        if (matchesBiomeList(biome, Config.extraSnowyBiomes)) {
+            return BIOME_FORCED_SNOWY;
+        }
         if (BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.SNOWY)) {
-            return 2;
+            return BIOME_SNOWY;
         }
         // Some modded cold biomes place snow during generation without setting enableSnow or dropping base temperature
         // below 0.15F. Treat explicitly icy/frozen cold biomes as snowy so their snow does not melt.
@@ -191,10 +211,10 @@ public final class SnowSupport {
                 || name.contains("tundra")
                 || name.contains("arctic")
                 || name.contains("polar")) {
-                return 2;
+                return BIOME_SNOWY;
             }
         }
-        return 1;
+        return BIOME_BY_TEMPERATURE;
     }
 
     /** True when snow is falling at this column right now. Absolute winter only changes rain into snow. */
@@ -202,11 +222,11 @@ public final class SnowSupport {
         if (world == null || !Config.enabled || isExcludedDimension(world)) {
             return false;
         }
-        if (isAbsoluteWinter(world)) {
-            return world.isRaining();
-        }
         if (!world.isRaining()) {
             return false;
+        }
+        if (isAbsoluteWinter(world)) {
+            return isSnowyBiome(world, x, 64, z);
         }
         int top = snowTop(world, x, z);
         int y = top > 0 ? top : 64;
@@ -239,33 +259,29 @@ public final class SnowSupport {
         }
         if (block instanceof BlockStairs) {
             int meta = world.getBlockMetadata(x, y, z);
-            if ((meta & 4) != 0) {
-                return true;
-            }
-            return Config.snowLogging && SnowLogging.canHoldSnow(block, meta)
-                && SnowLogging.getLayers(world, x, y, z) >= SnowBlockRegistry.maxLayersForBlock(block, meta);
+            return (meta & 4) != 0 || isFilledHalfBlock(world, x, y, z, block, meta);
         }
         if (block instanceof BlockSlab) {
             if (block.isOpaqueCube()) {
                 return true;
             }
             int meta = world.getBlockMetadata(x, y, z);
-            if ((meta & 8) != 0) {
-                return true;
-            }
-            return Config.snowLogging && SnowLogging.canHoldSnow(block, meta)
-                && SnowLogging.getLayers(world, x, y, z) >= SnowBlockRegistry.maxLayersForBlock(block, meta);
+            return (meta & 8) != 0 || isFilledHalfBlock(world, x, y, z, block, meta);
         }
-        if (!block.isOpaqueCube()) {
-            return false;
-        }
-        AxisAlignedBB box = block.getCollisionBoundingBoxFromPool(world, x, y, z);
-        return box != null && box.minX <= x + 0.001D
-            && box.maxX >= x + 0.999D
-            && box.minZ <= z + 0.001D
-            && box.maxZ >= z + 0.999D
-            && box.maxY >= y + 0.999D
-            && box.maxY <= y + 1.001D;
+        // Same rule as vanilla BlockSnow, so snow that vanilla allows is never removed.
+        return block.isOpaqueCube() && block.getMaterial()
+            .blocksMovement();
+    }
+
+    /** Snow filled the open half of a bottom slab or straight stair up to the top of the block. */
+    private static boolean isFilledHalfBlock(World world, int x, int y, int z, Block block, int meta) {
+        return Config.snowLogging && SnowLogging.canHoldSnow(block, meta)
+            && SnowLogging.getLayers(world, x, y, z) >= SnowBlockRegistry.HALF_BLOCK_LAYERS;
+    }
+
+    /** Snow never settles next to a light source; without this check it would be placed and melted over and over. */
+    private static boolean isTooBright(World world, int x, int y, int z) {
+        return world.getSavedLightValue(EnumSkyBlock.Block, x, y, z) >= MAX_SNOW_LIGHT;
     }
 
     public static boolean canPlaceSnowAt(World world, int x, int y, int z) {
@@ -332,7 +348,7 @@ public final class SnowSupport {
             if (Config.snowLogging && y > 1
                 && SnowLogging.canHoldSnow(block, meta)
                 && canSupportSnow(world, x, y - 1, z)) {
-                if (SnowLogging.snowlog(world, x, y, z, false, !worldgen)) {
+                if (!isTooBright(world, x, y, z) && SnowLogging.snowlog(world, x, y, z, false, !worldgen)) {
                     placedAnything = true;
                     if (!canopy || isGroundAnchored(world, x, y, z, below)) {
                         return true;
@@ -346,7 +362,7 @@ public final class SnowSupport {
             if (Config.snowLogging && open && y > 1) {
                 int belowMeta = world.getBlockMetadata(x, y - 1, z);
                 if (SnowLogging.canHoldSnow(below, belowMeta) && canSupportSnow(world, x, y - 2, z)) {
-                    if (SnowLogging.snowlog(world, x, y - 1, z, false, !worldgen)) {
+                    if (!isTooBright(world, x, y - 1, z) && SnowLogging.snowlog(world, x, y - 1, z, false, !worldgen)) {
                         placedAnything = true;
                         boolean groundAnchored = isGroundAnchored(world, x, y - 1, z, world.getBlock(x, y - 2, z));
                         if (!canopy || groundAnchored) {
@@ -390,8 +406,7 @@ public final class SnowSupport {
                 if (!canSupportSnow(world, x, y - 1, z)) {
                     continue;
                 }
-                boolean leafStack = (below == Blocks.snow_layer || below == Blocks.snow)
-                    && snowRestsOnLeaves(world, x, y, z);
+                boolean leafStack = below == Blocks.snow_layer && snowRestsOnLeaves(world, x, y, z);
                 boolean leaves = isLeafBlock(world, x, y - 1, z, below) || leafStack;
                 if (leaves) {
                     if (Config.snowOnLeaves && canAddSnowBlock(world, x, y, z)) {
@@ -439,7 +454,7 @@ public final class SnowSupport {
         }
 
         if (!worldgen && Config.freezeWater && isAbsoluteWinter(world) && world.rand.nextInt(8) == 0) {
-            freezeSurfaceWater(world, x, z);
+            freezeColumn(world, x, z, false);
         }
         return placedAnything;
     }
@@ -464,6 +479,10 @@ public final class SnowSupport {
         for (int i = 0; i < 4; i++) {
             int nx = x + dx[i];
             int nz = z + dz[i];
+            if (!world.getChunkProvider()
+                .chunkExists(nx >> 4, nz >> 4)) {
+                continue;
+            }
             int neighborHeight = snowStackHeight(world, nx, nz);
             if (currentHeight >= neighborHeight + 2) {
                 if (accumulateColumnInternal(world, nx, nz, worldgen, null, false)) {
@@ -485,8 +504,6 @@ public final class SnowSupport {
             Block block = world.getBlock(x, y, z);
             if (block == Blocks.snow_layer) {
                 height += (world.getBlockMetadata(x, y, z) & 7) + 1;
-            } else if (block == Blocks.snow) {
-                height += 8;
             } else {
                 break;
             }
@@ -505,7 +522,7 @@ public final class SnowSupport {
         }
         while (y <= 255) {
             Block block = world.getBlock(x, y, z);
-            if (block == Blocks.snow_layer || block == Blocks.snow) {
+            if (block == Blocks.snow_layer) {
                 y++;
                 continue;
             }
@@ -514,12 +531,15 @@ public final class SnowSupport {
         return y > 255 ? 0 : y;
     }
 
-    /** Number of contiguous snow blocks directly below the given air position. */
+    /**
+     * Number of contiguous snow layer blocks directly below the given air position. Accumulation never makes full snow
+     * blocks, so those are terrain or a build and count as ground.
+     */
     private static int countSnowBlocksBelow(World world, int x, int z, int y) {
         int count = 0;
         for (int yy = y - 1; yy > 0; yy--) {
             Block block = world.getBlock(x, yy, z);
-            if (block == Blocks.snow_layer || block == Blocks.snow) {
+            if (block == Blocks.snow_layer) {
                 count++;
             } else {
                 break;
@@ -532,7 +552,7 @@ public final class SnowSupport {
     private static boolean snowRestsOnLeaves(World world, int x, int snowY, int z) {
         for (int y = snowY - 1; y > 0; y--) {
             Block block = world.getBlock(x, y, z);
-            if (block == Blocks.snow_layer || block == Blocks.snow) {
+            if (block == Blocks.snow_layer) {
                 continue;
             }
             return isLeafBlock(world, x, y, z, block);
@@ -543,7 +563,7 @@ public final class SnowSupport {
     /** A new snow block may only start on top of a full stack when the configured height is not reached yet. */
     private static boolean canAddSnowBlock(World world, int x, int y, int z) {
         Block below = world.getBlock(x, y - 1, z);
-        if (below != Blocks.snow_layer && below != Blocks.snow) {
+        if (below != Blocks.snow_layer) {
             return true;
         }
         int stack = countSnowBlocksBelow(world, x, z, y);
@@ -554,11 +574,13 @@ public final class SnowSupport {
     }
 
     private static boolean placeSnow(World world, int x, int y, int z, boolean worldgen) {
-        if (Config.snowLogging
-            && SnowLogging.canHoldSnow(world.getBlock(x, y - 1, z), world.getBlockMetadata(x, y - 1, z))) {
+        Block below = world.getBlock(x, y - 1, z);
+        int belowMeta = world.getBlockMetadata(x, y - 1, z);
+        if (Config.snowLogging && SnowLogging.canHoldSnow(below, belowMeta)
+            && !SnowBlockRegistry.hasHalfBase(below, belowMeta)) {
             return false;
         }
-        if (!canPlaceSnowAt(world, x, y, z)) {
+        if (isTooBright(world, x, y, z) || !canPlaceSnowAt(world, x, y, z)) {
             return false;
         }
         Block block = world.getBlock(x, y, z);
@@ -582,7 +604,7 @@ public final class SnowSupport {
         } else {
             maxLayers = Math.max(1, Math.min(8, Config.snowMaxLayers));
         }
-        if (index + 1 < maxLayers) {
+        if (index + 1 < maxLayers && !isTooBright(world, x, y, z)) {
             world.setBlockMetadataWithNotify(x, y, z, index + 1, worldgen ? 2 : 3);
             return true;
         }
@@ -732,7 +754,7 @@ public final class SnowSupport {
         if (SnowBlockRegistry.isLeafTintBlacklisted(block, meta)) {
             return false;
         }
-        int state = columnSnowState(access, x, y, z);
+        int state = columnSnowState(access, weatherWorld, x, y, z);
         if (state == COLUMN_BLOCKED) {
             return false;
         }
@@ -759,7 +781,7 @@ public final class SnowSupport {
             && SnowLogging.getLayers(access, x, y - 1, z) > 0) {
             return true;
         }
-        int state = columnSnowState(access, x, y, z);
+        int state = columnSnowState(access, weatherWorld, x, y, z);
         if (state == COLUMN_BLOCKED) {
             return false;
         }
@@ -773,13 +795,8 @@ public final class SnowSupport {
         if (!Config.enabled) {
             return false;
         }
-        if (weatherWorld != null) {
-            if (isExcludedDimension(weatherWorld)) {
-                return false;
-            }
-            if (isAbsoluteWinter(weatherWorld)) {
-                return true;
-            }
+        if (weatherWorld != null && isExcludedDimension(weatherWorld)) {
+            return false;
         }
         if (isSnowyBiome(access, weatherWorld, x, y, z)) {
             return true;
@@ -794,12 +811,17 @@ public final class SnowSupport {
 
     /**
      * Looks upward through air, leaves and plants. Snow directly above means a snowy canopy; a hard block stops the
-     * search so indoor foliage stays green.
+     * search so indoor foliage stays green. The search reaches the highest filled section of the chunk, otherwise
+     * plants under a very high cave ceiling would count as standing in the open.
      */
-    private static int columnSnowState(IBlockAccess access, int x, int y, int z) {
+    private static int columnSnowState(IBlockAccess access, World weatherWorld, int x, int y, int z) {
         // IBlockAccess.getHeight is @SideOnly(CLIENT); World.getHeight exists on both sides.
         int height = access instanceof World ? ((World) access).getHeight() : access.getHeight();
-        int max = Math.min(height, y + 40);
+        int max = weatherWorld == null ? Math.min(height, y + 40)
+            : Math.min(
+                height,
+                weatherWorld.getChunkFromBlockCoords(x, z)
+                    .getTopFilledSegment() + 16);
         for (int yy = y + 1; yy < max; yy++) {
             Block block = access.getBlock(x, yy, z);
             if (block == Blocks.snow || block == Blocks.snow_layer) {
@@ -914,68 +936,46 @@ public final class SnowSupport {
      * Freezes the surface water and quenches the surface lava of one column while a chunk is generated or retrofitted.
      */
     public static void freezeColumn(World world, int x, int z) {
-        if (!Config.freezeWater && !Config.quenchSurfaceLava) {
+        freezeColumn(world, x, z, true);
+    }
+
+    /**
+     * Freezes the exposed liquid of one column. Tree canopies are looked through, but a roof or a cave ceiling stops
+     * the search. Outside of generation lava stays untouched and light keeps water open, as in vanilla.
+     */
+    private static void freezeColumn(World world, int x, int z, boolean generation) {
+        int surface = exposedSurface(world, x, z);
+        if (surface <= 0 || !generation && isTooBright(world, x, surface, z)) {
             return;
         }
-        int height = world.getPrecipitationHeight(x, z);
-        if (height <= 0 || height > 255) {
-            return;
-        }
-        for (int depth = 0; depth < Math.max(1, Config.freezeWaterDepth); depth++) {
-            int y = height - 1 - depth;
-            if (y <= 0) {
+        for (int y = surface; y > Math.max(0, surface - Math.max(1, Config.freezeWaterDepth)); y--) {
+            if (world.getBlockMetadata(x, y, z) != 0) {
                 return;
             }
             Block block = world.getBlock(x, y, z);
-            if (block == Blocks.water || block == Blocks.flowing_water) {
-                if (!Config.freezeWater) {
-                    return;
-                }
-                if (world.getBlockMetadata(x, y, z) != 0) {
-                    return;
-                }
+            if (Config.freezeWater && (block == Blocks.water || block == Blocks.flowing_water)) {
                 world.setBlock(x, y, z, Blocks.ice, 0, 2);
-            } else if (block == Blocks.lava || block == Blocks.flowing_lava) {
-                if (!Config.quenchSurfaceLava) {
+            } else
+                if (generation && Config.quenchSurfaceLava && (block == Blocks.lava || block == Blocks.flowing_lava)) {
+                    world.setBlock(x, y, z, Blocks.obsidian, 0, 2);
+                } else {
                     return;
                 }
-                if (world.getBlockMetadata(x, y, z) != 0) {
-                    return;
-                }
-                world.setBlock(x, y, z, Blocks.obsidian, 0, 2);
-            } else {
-                return;
-            }
         }
     }
 
-    private static void freezeSurfaceWater(World world, int x, int z) {
-        int top = world.getHeightValue(x, z) + 1;
-        if (top <= 0 || top > 255) {
-            return;
-        }
-        int floor = Math.max(1, top - 24);
-        for (int y = top; y >= floor; y--) {
+    /** Highest block of a column that is not air, snow, foliage or a plant; 0 when there is none. */
+    private static int exposedSurface(World world, int x, int z) {
+        for (int y = Math.min(255, world.getPrecipitationHeight(x, z) - 1); y > 0; y--) {
             Block block = world.getBlock(x, y, z);
-            if (block.getMaterial() != Material.water || world.getBlockMetadata(x, y, z) != 0) {
-                continue;
+            Material material = block.getMaterial();
+            if (material != Material.air && material != Material.plants
+                && material != Material.vine
+                && block != Blocks.snow_layer
+                && !isLeafBlock(world, x, y, z, block)) {
+                return y;
             }
-            if (world.getBlock(x, y + 1, z)
-                .getMaterial() != Material.air) {
-                continue;
-            }
-            for (int depth = 0; depth < Math.max(1, Config.freezeWaterDepth); depth++) {
-                int freezeY = y - depth;
-                if (freezeY <= 0) {
-                    return;
-                }
-                Block freezeBlock = world.getBlock(x, freezeY, z);
-                if (freezeBlock.getMaterial() != Material.water || world.getBlockMetadata(x, freezeY, z) != 0) {
-                    return;
-                }
-                world.setBlock(x, freezeY, z, Blocks.ice, 0, 2);
-            }
-            return;
         }
+        return 0;
     }
 }

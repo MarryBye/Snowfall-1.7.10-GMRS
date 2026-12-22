@@ -26,6 +26,10 @@ public final class SnowChunkStorage {
     private static final WeakHashMap<World, Object> LEGACY_LOGGING = new WeakHashMap<World, Object>();
     private static final WeakHashMap<World, Object> LEGACY_CHUNKS = new WeakHashMap<World, Object>();
     private static final Object CHECKED_NONE = new Object();
+    /** Chunks that left the world this tick: Forge posts the unload event before the chunk is written to disk. */
+    private static final Map<Integer, Map<Long, Chunk>> UNLOADING = new HashMap<Integer, Map<Long, Chunk>>();
+    /** Snow of unloaded chunks that Forge may still revive from its dormant chunk cache without reading NBT. */
+    private static final Map<Chunk, ChunkSnow> DORMANT = new WeakHashMap<Chunk, ChunkSnow>();
 
     private SnowChunkStorage() {}
 
@@ -221,6 +225,62 @@ public final class SnowChunkStorage {
 
     public static void clearDimension(int dimensionId) {
         SERVER_CHUNKS.remove(Integer.valueOf(dimensionId));
+        UNLOADING.remove(Integer.valueOf(dimensionId));
+    }
+
+    /** Drops everything when the server stops, so a crashed session cannot leak snow into the next world. */
+    public static void clearAll() {
+        SERVER_CHUNKS.clear();
+        UNLOADING.clear();
+        DORMANT.clear();
+        LEGACY_LOGGING.clear();
+        LEGACY_CHUNKS.clear();
+    }
+
+    /**
+     * Schedules the snow of an unloading chunk for removal. The chunk is saved right after its unload event, so the
+     * data has to stay available until {@link #dropUnloaded(World)} runs at the end of the tick.
+     */
+    public static void scheduleUnload(World world, Chunk chunk) {
+        Integer dimensionId = Integer.valueOf(world.provider.dimensionId);
+        if (getChunk(dimensionId.intValue(), chunk.xPosition, chunk.zPosition) == null) {
+            return;
+        }
+        Map<Long, Chunk> unloading = UNLOADING.get(dimensionId);
+        if (unloading == null) {
+            unloading = new HashMap<Long, Chunk>();
+            UNLOADING.put(dimensionId, unloading);
+        }
+        unloading.put(Long.valueOf(SnowLogging.chunkKey(chunk.xPosition, chunk.zPosition)), chunk);
+    }
+
+    /** Forgets the snow of chunks that were unloaded and saved during this tick and did not come back. */
+    public static void dropUnloaded(World world) {
+        int dimensionId = world.provider.dimensionId;
+        Map<Long, Chunk> unloading = UNLOADING.remove(Integer.valueOf(dimensionId));
+        if (unloading == null) {
+            return;
+        }
+        for (Chunk chunk : unloading.values()) {
+            if (world.getChunkProvider()
+                .chunkExists(chunk.xPosition, chunk.zPosition)) {
+                continue;
+            }
+            ChunkSnow snow = getChunk(dimensionId, chunk.xPosition, chunk.zPosition);
+            if (snow != null) {
+                DORMANT.put(chunk, snow);
+                removeChunk(dimensionId, chunk.xPosition, chunk.zPosition);
+            }
+        }
+    }
+
+    /** Gives a chunk revived from Forge's dormant cache its snow back. */
+    public static void restoreDormant(World world, Chunk chunk) {
+        ChunkSnow snow = DORMANT.remove(chunk);
+        int dimensionId = world.provider.dimensionId;
+        if (snow != null && getChunk(dimensionId, chunk.xPosition, chunk.zPosition) == null) {
+            putChunk(dimensionId, chunk.xPosition, chunk.zPosition, snow);
+        }
     }
 
     public static int getLayers(int dimensionId, int x, int y, int z) {

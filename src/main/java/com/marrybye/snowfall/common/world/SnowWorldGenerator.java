@@ -51,15 +51,14 @@ public class SnowWorldGenerator implements IWorldGenerator {
                 int surfaceY = world.getPrecipitationHeight(worldX, worldZ);
                 boolean snowy = SnowSupport.isSnowyBiome(world, worldX, surfaceY > 0 ? surfaceY : 64, worldZ);
 
-                if (winter && (Config.freezeWater || Config.quenchSurfaceLava)) {
+                if (winter && snowy && (Config.freezeWater || Config.quenchSurfaceLava)) {
                     SnowSupport.freezeColumn(world, worldX, worldZ);
                 }
 
-                boolean needsCanopy = underTreeCanopy
-                    && (winter ? Config.snowWorldgenTopLayers || Config.snowWorldgenUnderTrees : snowy);
+                boolean needsCanopy = underTreeCanopy && snowy;
                 Boolean canopy = needsCanopy ? Boolean.valueOf(SnowSupport.hasCanopy(world, worldX, worldZ))
                     : Boolean.FALSE;
-                if (winter) {
+                if (winter && snowy) {
                     if (Config.snowWorldgenTopLayers || Config.snowWorldgenUnderTrees && canopy.booleanValue()) {
                         SnowSupport.coverColumn(world, worldX, worldZ, true, canopy);
                     }
@@ -74,12 +73,12 @@ public class SnowWorldGenerator implements IWorldGenerator {
         }
 
         if (winter) {
-            // The +8/+8 window spans the quadrants of four chunks; mark all of them so the retrofit handler never
-            // re-covers existing terrain that the generator already processed.
-            for (int dx = 0; dx <= 1; dx++) {
-                for (int dz = 0; dz <= 1; dz++) {
-                    SnowChunkStorage.setWinterCovered(world, chunkX + dx, chunkZ + dz, true);
-                }
+            patchNeighbourWindows(world, chunkX, chunkZ);
+            // Three quarters of this chunk belong to the windows of its western and northern neighbours. Leave the mark
+            // to the retrofit when one of them was generated before the winter, or a strip would stay bare forever.
+            if (!generatedBeforeWinter(world, chunkX - 1, chunkZ) && !generatedBeforeWinter(world, chunkX, chunkZ - 1)
+                && !generatedBeforeWinter(world, chunkX - 1, chunkZ - 1)) {
+                SnowChunkStorage.setWinterCovered(world, chunkX, chunkZ, true);
             }
             if (Config.debugLogging) {
                 int snowlogged = 0;
@@ -101,6 +100,47 @@ public class SnowWorldGenerator implements IWorldGenerator {
                         + ").");
             }
         }
+    }
+
+    /**
+     * Lakes and tree crowns of this chunk may reach into windows that were covered earlier and leave open water or bare
+     * leaves there. Only such bare columns are covered again, and only inside the loaded 2x2 chunks.
+     */
+    private static void patchNeighbourWindows(World world, int chunkX, int chunkZ) {
+        for (int offsetX = 0; offsetX < 32; offsetX++) {
+            for (int offsetZ = 0; offsetZ < 32; offsetZ++) {
+                int ownerX = offsetX - 8 >> 4;
+                int ownerZ = offsetZ - 8 >> 4;
+                if (ownerX == 0 && ownerZ == 0
+                    || !SnowChunkStorage.isWinterCovered(world, chunkX + ownerX, chunkZ + ownerZ)) {
+                    continue;
+                }
+                int x = (chunkX << 4) + offsetX;
+                int z = (chunkZ << 4) + offsetZ;
+                int y = world.getPrecipitationHeight(x, z);
+                if (y <= 1 || y > 255
+                    || isWintry(world, x, y, z)
+                    || isWintry(world, x, y - 1, z)
+                    || !SnowSupport.isSnowyBiome(world, x, y, z)) {
+                    continue;
+                }
+                SnowSupport.freezeColumn(world, x, z);
+                SnowSupport.coverColumn(world, x, z, true);
+            }
+        }
+    }
+
+    private static boolean isWintry(World world, int x, int y, int z) {
+        Block block = world.getBlock(x, y, z);
+        return block == Blocks.snow_layer || block == Blocks.ice
+            || block == ModBlocks.powderSnow
+            || SnowLogging.getLayers(world, x, y, z) > 0;
+    }
+
+    private static boolean generatedBeforeWinter(World world, int chunkX, int chunkZ) {
+        return world.getChunkProvider()
+            .chunkExists(chunkX, chunkZ) && world.getChunkFromChunkCoords(chunkX, chunkZ).isTerrainPopulated
+            && !SnowChunkStorage.isWinterCovered(world, chunkX, chunkZ);
     }
 
     private void placePowderSnow(World world, int x, int z) {

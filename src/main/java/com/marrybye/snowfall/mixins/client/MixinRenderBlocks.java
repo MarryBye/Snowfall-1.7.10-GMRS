@@ -28,11 +28,13 @@ public class MixinRenderBlocks {
         int base = SnowSupport.baseColor(block, world, x, y, z);
         int metadata = world.getBlockMetadata(x, y, z);
         SnowSupport.TintKind kind = SnowSupport.classifyTintablePlant(world, x, y, z, block, metadata);
-        if (kind == SnowSupport.TintKind.LEAF
-            && SnowSupport.shouldTintLeaves(world, SnowClientWorld.resolve(world), x, y, z)) {
-            return SnowSupport.applyTint(base, kind);
+        if (kind == SnowSupport.TintKind.NONE) {
+            return base;
         }
-        return base;
+        boolean tinted = kind == SnowSupport.TintKind.LEAF
+            ? SnowSupport.shouldTintLeaves(world, SnowClientWorld.resolve(world), x, y, z)
+            : SnowSupport.shouldTintPlants(world, SnowClientWorld.resolve(world), x, y, z);
+        return tinted ? SnowSupport.applyTint(base, kind) : base;
     }
 
     @Redirect(

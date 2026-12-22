@@ -24,8 +24,10 @@ public final class Config {
         "GuiDownloadTerrain", "GuiConnecting" };
 
     private static Configuration configuration;
-    private static int configVersion;
+    /** Read by chunk render workers and both game threads. */
+    private static volatile int configVersion;
     private static Snapshot localSnapshot;
+    private static Snapshot receivedSnapshot;
     private static boolean serverSyncActive;
 
     /** Master switch for every feature of the mod. */
@@ -382,6 +384,12 @@ public final class Config {
         if (configuration == null) {
             return;
         }
+        // On a remote server the gameplay fields hold that server's rules. Only the client options are the player's own
+        // there, so the local gameplay values are written back instead of being replaced by the server's.
+        Snapshot serverRules = serverSyncActive ? receivedSnapshot : null;
+        if (serverRules != null) {
+            applySnapshot(localSnapshot);
+        }
 
         configuration.get(GENERAL, "enabled", true, "Master switch for Snowfall.")
             .set(enabled);
@@ -398,10 +406,10 @@ public final class Config {
             .set(snowyPlants);
         configuration
             .get(GENERAL, "absoluteWinterDimensions", new String[] { "0" }, "Dimensions that receive absolute winter.")
-            .set(joinIntList(absoluteWinterDimensions));
+            .set(toStringArray(absoluteWinterDimensions));
         configuration
             .get(GENERAL, "excludedDimensions", new String[] { "-1", "1" }, "Dimensions where Snowfall is disabled.")
-            .set(joinIntList(excludedDimensions));
+            .set(toStringArray(excludedDimensions));
         configuration.get(GENERAL, "extraSnowyBiomes", new String[0], "Extra biome names or IDs treated as snowy.")
             .set(extraSnowyBiomes);
         configuration.get(GENERAL, "excludedBiomes", new String[0], "Biome names or IDs never treated as snowy.")
@@ -493,7 +501,11 @@ public final class Config {
             .set(guiSnowScreenBlacklist);
 
         configuration.save();
-        localSnapshot = captureLocalSnapshot();
+        if (serverRules != null) {
+            applySnapshot(serverRules);
+        } else {
+            localSnapshot = captureLocalSnapshot();
+        }
         markConfigChanged();
         if (debugLogging) {
             Snowfall.debug("Configuration saved.");
@@ -509,6 +521,7 @@ public final class Config {
             localSnapshot = captureLocalSnapshot();
             serverSyncActive = true;
         }
+        receivedSnapshot = snapshot;
         applySnapshot(snapshot);
         markConfigChanged();
     }
@@ -522,6 +535,7 @@ public final class Config {
             applySnapshot(localSnapshot);
         }
         serverSyncActive = false;
+        receivedSnapshot = null;
         markConfigChanged();
     }
 
@@ -534,8 +548,8 @@ public final class Config {
     }
 
     private static void markConfigChanged() {
-        configVersion++;
         SnowSupport.onConfigChanged();
+        configVersion++;
     }
 
     public static String[] parseList(String value) {
@@ -613,6 +627,14 @@ public final class Config {
             builder.append(values[i]);
         }
         return builder.toString();
+    }
+
+    private static String[] toStringArray(int[] values) {
+        String[] result = new String[values == null ? 0 : values.length];
+        for (int i = 0; i < result.length; i++) {
+            result[i] = Integer.toString(values[i]);
+        }
+        return result;
     }
 
     public static boolean containsInt(int[] values, int value) {

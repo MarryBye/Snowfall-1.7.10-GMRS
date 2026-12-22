@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.marrybye.snowfall.Config;
+import com.marrybye.snowfall.common.world.SnowChunkStorage;
 import com.marrybye.snowfall.common.world.SnowLogging;
 import com.marrybye.snowfall.common.world.SnowSupport;
 
@@ -28,8 +29,8 @@ public class MixinWorld {
     @ModifyExpressionValue(
         method = "canSnowAtBody",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/world/biome/BiomeGenBase;getFloatTemperature(III)F"))
-    private float snowfall$snowTemperature(float original, @Local(argsOnly = true) int x, @Local(argsOnly = true) int y,
-        @Local(argsOnly = true) int z) {
+    private float snowfall$snowTemperature(float original, @Local(argsOnly = true, ordinal = 0) int x,
+        @Local(argsOnly = true, ordinal = 1) int y, @Local(argsOnly = true, ordinal = 2) int z) {
         World world = (World) (Object) this;
         if (Config.enabled && SnowSupport.isSnowyBiome(world, x, y, z)) {
             return -1.0F;
@@ -40,13 +41,9 @@ public class MixinWorld {
     @ModifyExpressionValue(
         method = "canBlockFreezeBody",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/world/biome/BiomeGenBase;getFloatTemperature(III)F"))
-    private float snowfall$freezeTemperature(float original, @Local(argsOnly = true) int x,
-        @Local(argsOnly = true) int y, @Local(argsOnly = true) int z) {
-        World world = (World) (Object) this;
-        if (Config.enabled && SnowSupport.isSnowyBiome(world, x, y, z)) {
-            return -1.0F;
-        }
-        return original;
+    private float snowfall$freezeTemperature(float original, @Local(argsOnly = true, ordinal = 0) int x,
+        @Local(argsOnly = true, ordinal = 2) int z) {
+        return SnowSupport.freezeTemperature((World) (Object) this, x, z, original);
     }
 
     @Inject(method = "setBlock", at = @At("RETURN"))
@@ -59,7 +56,9 @@ public class MixinWorld {
         if (world.isRemote || !Config.enabled || !Config.snowLogging || !Config.realSnowLogging) {
             return;
         }
-        if (SnowLogging.canHoldSnow(blockIn, metadataIn)) {
+        // Almost every call ends here: the map lookup is cheaper than classifying the block.
+        if (SnowChunkStorage.getLayers(world.provider.dimensionId, x, y, z) <= 0
+            || SnowLogging.canHoldSnow(blockIn, metadataIn)) {
             return;
         }
         int layers = SnowLogging.takeLayersSilent(world, x, y, z);

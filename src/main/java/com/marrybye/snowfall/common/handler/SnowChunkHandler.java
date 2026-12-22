@@ -27,6 +27,8 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
  */
 public class SnowChunkHandler {
 
+    /** Time one retrofit pass may take; the rest of the queue waits for the next pass. */
+    private static final long RETROFIT_BUDGET_NANOS = 10_000_000L;
     private static final WeakHashMap<World, Set<Long>> PENDING_RETROFIT = new WeakHashMap<World, Set<Long>>();
 
     @SubscribeEvent
@@ -52,10 +54,14 @@ public class SnowChunkHandler {
             existing.mergeFrom(snow);
         } else {
             existing = snow;
+        }
+        boolean migrated = SnowChunkStorage.migrateLegacy(world, chunkX, chunkZ, existing);
+        if (!existing.isEmpty() || existing.isWinterCovered()) {
             SnowChunkStorage.putChunk(world.provider.dimensionId, chunkX, chunkZ, existing);
         }
-        if (SnowChunkStorage.migrateLegacy(world, chunkX, chunkZ, existing)) {
-            SnowChunkStorage.markChunkDirty(world, chunkX, chunkZ);
+        if (migrated) {
+            // The chunk is not registered in the provider yet, so it has to be marked directly.
+            chunk.setChunkModified();
             Snowfall.debug("Migrated legacy snow data for chunk " + chunkX + ", " + chunkZ + ".");
         }
         if (!existing.isEmpty()) {
@@ -122,6 +128,7 @@ public class SnowChunkHandler {
         if (chunk == null) {
             return;
         }
+        SnowChunkStorage.restoreDormant(world, chunk);
         if (Config.enabled) {
             SnowLegacyMigration.scheduleFromChunk(world, chunk);
         }
@@ -146,7 +153,7 @@ public class SnowChunkHandler {
         }
         Chunk chunk = event.getChunk();
         if (chunk != null) {
-            SnowChunkStorage.removeChunk(world.provider.dimensionId, chunk.xPosition, chunk.zPosition);
+            SnowChunkStorage.scheduleUnload(world, chunk);
         }
     }
 
@@ -174,13 +181,16 @@ public class SnowChunkHandler {
             PENDING_RETROFIT.remove(world);
             return;
         }
+        long deadline = System.nanoTime() + RETROFIT_BUDGET_NANOS;
         Iterator<Long> iterator = pending.iterator();
-        while (iterator.hasNext()) {
+        while (iterator.hasNext() && System.nanoTime() < deadline) {
             long chunkKey = iterator.next()
                 .longValue();
             int chunkX = SnowLogging.chunkXFromKey(chunkKey);
             int chunkZ = SnowLogging.chunkZFromKey(chunkKey);
-            if (SnowChunkStorage.isWinterCovered(world, chunkX, chunkZ)) {
+            // An unloaded chunk is queued again by its next load event.
+            if (SnowChunkStorage.isWinterCovered(world, chunkX, chunkZ) || !world.getChunkProvider()
+                .chunkExists(chunkX, chunkZ)) {
                 iterator.remove();
                 continue;
             }
@@ -200,10 +210,13 @@ public class SnowChunkHandler {
                     if (Config.freezeWater || Config.quenchSurfaceLava) {
                         SnowSupport.freezeColumn(world, worldX, worldZ);
                     }
-                    SnowSupport.coverColumn(world, worldX, worldZ, true);
+                    if (SnowSupport.isSnowyBiome(world, worldX, worldZ)) {
+                        SnowSupport.coverColumn(world, worldX, worldZ, true);
+                    }
                 }
             }
             SnowChunkStorage.setWinterCovered(world, chunkX, chunkZ, true);
+            SnowSyncHandler.resendChunk(world, chunkX, chunkZ);
             Snowfall.debug("Covered existing chunk " + chunkX + ", " + chunkZ + " for absolute winter.");
             iterator.remove();
         }

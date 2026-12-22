@@ -9,6 +9,7 @@ import com.marrybye.snowfall.common.handler.SnowSyncHandler;
 import com.marrybye.snowfall.common.handler.SnowTickHandler;
 import com.marrybye.snowfall.common.item.ModItems;
 import com.marrybye.snowfall.common.network.SnowfallNetwork;
+import com.marrybye.snowfall.common.world.SnowChunkStorage;
 import com.marrybye.snowfall.common.world.SnowWorldGenerator;
 
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -43,13 +44,20 @@ public class CommonProxy {
         return 0;
     }
 
+    /** Client snow map of one chunk, or null; the dedicated server has no client map. */
+    public SnowChunkStorage.ChunkSnow getClientSnowChunk(int chunkX, int chunkZ) {
+        return null;
+    }
+
     public void init(FMLInitializationEvent event) {
         GameRegistry.registerWorldGenerator(new SnowWorldGenerator(), 10000);
         FMLCommonHandler.instance()
             .bus()
             .register(new SnowTickHandler());
         MinecraftForge.EVENT_BUS.register(new SnowChunkHandler());
-        MinecraftForge.EVENT_BUS.register(new SnowInteractionHandler());
+        SnowInteractionHandler interactionHandler = new SnowInteractionHandler();
+        MinecraftForge.EVENT_BUS.register(interactionHandler);
+        MinecraftForge.TERRAIN_GEN_BUS.register(interactionHandler);
         SnowSyncHandler syncHandler = new SnowSyncHandler();
         MinecraftForge.EVENT_BUS.register(syncHandler);
         FMLCommonHandler.instance()

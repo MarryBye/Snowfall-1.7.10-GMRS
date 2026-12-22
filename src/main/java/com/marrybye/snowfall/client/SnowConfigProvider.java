@@ -1,5 +1,7 @@
 package com.marrybye.snowfall.client;
 
+import net.minecraft.client.Minecraft;
+
 import com.marrybye.mbui.api.MbConfigCategory;
 import com.marrybye.mbui.api.MbConfigScreenBuilder;
 import com.marrybye.mbui.api.MbConfigScreenProvider;
@@ -387,6 +389,15 @@ public class SnowConfigProvider implements MbConfigScreenProvider {
             value -> Config.guiSnowScreenBlacklist = Config.parseList(value),
             "GuiChat, GuiSleepMP, GuiWinGame, GuiDownloadTerrain, GuiConnecting");
 
-        builder.onSave(Config::save);
+        builder.onSave(SnowConfigProvider::save);
+    }
+
+    /** Tints and snow covers are baked into chunk meshes, so an open world has to be rebuilt to show new options. */
+    private static void save() {
+        Config.save();
+        Minecraft minecraft = Minecraft.getMinecraft();
+        if (minecraft.theWorld != null && minecraft.renderGlobal != null) {
+            minecraft.renderGlobal.loadRenderers();
+        }
     }
 }

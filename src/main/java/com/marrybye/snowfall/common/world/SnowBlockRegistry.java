@@ -1,8 +1,9 @@
 package com.marrybye.snowfall.common.world;
 
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockAnvil;
@@ -37,6 +38,9 @@ import com.marrybye.snowfall.Config;
  */
 public final class SnowBlockRegistry {
 
+    /** Layers that fill the upper half of a bottom slab or a straight stair. */
+    public static final int HALF_BLOCK_LAYERS = 4;
+
     private static final int CAP_FIXED = 1;
     private static final int CAP_BUSH = 1 << 1;
     private static final int CAP_PLANTABLE = 1 << 2;
@@ -44,39 +48,74 @@ public final class SnowBlockRegistry {
     private static final int CAP_SLAB = 1 << 4;
     private static final int CAP_STAIRS = 1 << 5;
 
-    private static volatile int cachedVersion = -1;
-    private static final IdentityHashMap<Block, Integer> CAPABILITY_CACHE = new IdentityHashMap<Block, Integer>();
-    private static final IdentityHashMap<Block, Boolean> LEAF_CACHE = new IdentityHashMap<Block, Boolean>();
-    private static List<Rule> snowlogWhitelist = new ArrayList<Rule>();
-    private static List<Rule> snowlogBlacklist = new ArrayList<Rule>();
-    private static List<Rule> plantWhitelist = new ArrayList<Rule>();
-    private static List<Rule> plantBlacklist = new ArrayList<Rule>();
-    private static List<Rule> leafWhitelist = new ArrayList<Rule>();
-    private static List<Rule> leafBlacklist = new ArrayList<Rule>();
+    private static final int METADATA_VALUES = 16;
+
+    /** Replaced as a whole on every config change, so chunk workers and both game threads never see a partial state. */
+    private static volatile Cache cache;
 
     private SnowBlockRegistry() {}
 
-    private static void ensureFresh() {
+    private static Cache cache() {
+        Cache current = cache;
         int version = Config.getConfigVersion();
-        if (version == cachedVersion) {
-            return;
+        if (current == null || current.version != version) {
+            current = new Cache(version);
+            cache = current;
         }
-        reload(version);
+        return current;
     }
 
-    private static synchronized void reload(int version) {
-        if (version == cachedVersion) {
-            return;
+    /** Compiled rules and per-block answers of one config version. */
+    private static final class Cache {
+
+        private final int version;
+        private final List<Rule> snowlogWhitelist = compile(Config.snowlogBlockWhitelist);
+        private final List<Rule> snowlogBlacklist = compile(Config.snowlogBlockBlacklist);
+        private final List<Rule> plantWhitelist = compile(Config.plantTintWhitelist);
+        private final List<Rule> plantBlacklist = compile(Config.plantTintBlacklist);
+        private final List<Rule> leafWhitelist = compile(Config.leafTintWhitelist);
+        private final List<Rule> leafBlacklist = compile(Config.leafTintBlacklist);
+        private final Map<Block, BlockInfo> blocks = new ConcurrentHashMap<Block, BlockInfo>();
+        private final Map<Block, Boolean> leaves = new ConcurrentHashMap<Block, Boolean>();
+
+        private Cache(int version) {
+            this.version = version;
         }
-        cachedVersion = version;
-        CAPABILITY_CACHE.clear();
-        LEAF_CACHE.clear();
-        snowlogWhitelist = compile(Config.snowlogBlockWhitelist);
-        snowlogBlacklist = compile(Config.snowlogBlockBlacklist);
-        plantWhitelist = compile(Config.plantTintWhitelist);
-        plantBlacklist = compile(Config.plantTintBlacklist);
-        leafWhitelist = compile(Config.leafTintWhitelist);
-        leafBlacklist = compile(Config.leafTintBlacklist);
+
+        private BlockInfo info(Block block) {
+            BlockInfo info = blocks.get(block);
+            if (info == null) {
+                info = new BlockInfo(this, block);
+                blocks.put(block, info);
+            }
+            return info;
+        }
+    }
+
+    /** Answers for the sixteen vanilla metadata values, one bit each. */
+    private static final class BlockInfo {
+
+        private int holdsSnow;
+        private int plantWhitelisted;
+        private int plantBlacklisted;
+        private int leafWhitelisted;
+        private int leafBlacklisted;
+
+        private BlockInfo(Cache cache, Block block) {
+            int caps = capabilities(block);
+            for (int meta = 0; meta < METADATA_VALUES; meta++) {
+                int bit = 1 << meta;
+                holdsSnow |= computeCanHoldSnow(cache, block, caps, meta) ? bit : 0;
+                plantWhitelisted |= matches(cache.plantWhitelist, block, meta) ? bit : 0;
+                plantBlacklisted |= matches(cache.plantBlacklist, block, meta) ? bit : 0;
+                leafWhitelisted |= matches(cache.leafWhitelist, block, meta) ? bit : 0;
+                leafBlacklisted |= matches(cache.leafBlacklist, block, meta) ? bit : 0;
+            }
+        }
+    }
+
+    private static boolean isCached(int metadata) {
+        return metadata >= 0 && metadata < METADATA_VALUES;
     }
 
     private static List<Rule> compile(String[] entries) {
@@ -94,17 +133,23 @@ public final class SnowBlockRegistry {
     }
 
     public static boolean canHoldSnow(Block block, int metadata) {
-        ensureFresh();
         if (block == null || block == Blocks.air) {
             return false;
         }
-        if (matches(snowlogBlacklist, block, metadata)) {
+        Cache current = cache();
+        if (isCached(metadata)) {
+            return (current.info(block).holdsSnow >> metadata & 1) != 0;
+        }
+        return computeCanHoldSnow(current, block, capabilities(block), metadata);
+    }
+
+    private static boolean computeCanHoldSnow(Cache cache, Block block, int caps, int metadata) {
+        if (matches(cache.snowlogBlacklist, block, metadata)) {
             return false;
         }
-        if (matches(snowlogWhitelist, block, metadata)) {
+        if (matches(cache.snowlogWhitelist, block, metadata)) {
             return true;
         }
-        int caps = capabilities(block);
         if ((caps & CAP_FIXED) != 0) {
             return true;
         }
@@ -117,19 +162,19 @@ public final class SnowBlockRegistry {
         return (caps & (CAP_BUSH | CAP_PLANTABLE | CAP_SHEARABLE)) != 0;
     }
 
+    /** True for blocks with a half-height step whose snow rises from y + 0.5 to the top of the block. */
+    public static boolean hasHalfBase(Block block, int metadata) {
+        return block instanceof BlockSlab && !block.isOpaqueCube() && (metadata & 8) == 0
+            || block instanceof BlockStairs && (metadata & 4) == 0;
+    }
+
     /** Maximum map snow layers this block can hold. Bottom slabs and straight stairs stop at half height (4). */
     public static int maxLayersForBlock(Block block, int metadata) {
         int limit = Math.max(1, Math.min(SnowLogging.MAX_LAYERS, Config.snowMaxLayers));
         if (block == null) {
             return limit;
         }
-        if (block instanceof BlockSlab && !block.isOpaqueCube() && (metadata & 8) == 0) {
-            return Math.min(limit, 4);
-        }
-        if (block instanceof BlockStairs && (metadata & 4) == 0) {
-            return Math.min(limit, 4);
-        }
-        return limit;
+        return hasHalfBase(block, metadata) ? Math.min(limit, HALF_BLOCK_LAYERS) : limit;
     }
 
     public static boolean isLeafBlock(IBlockAccess world, int x, int y, int z, Block block) {
@@ -139,34 +184,49 @@ public final class SnowBlockRegistry {
         if (block.getMaterial() == Material.leaves) {
             return true;
         }
-        ensureFresh();
-        Boolean cached = LEAF_CACHE.get(block);
+        Map<Block, Boolean> leaves = cache().leaves;
+        Boolean cached = leaves.get(block);
         if (cached == null) {
-            boolean leaf = block.isLeaves(world, x, y, z);
-            LEAF_CACHE.put(block, Boolean.valueOf(leaf));
-            cached = Boolean.valueOf(leaf);
+            cached = Boolean.valueOf(block.isLeaves(world, x, y, z));
+            leaves.put(block, cached);
         }
         return cached.booleanValue();
     }
 
     public static boolean isPlantTintBlacklisted(Block block, int metadata) {
-        ensureFresh();
-        return matches(plantBlacklist, block, metadata);
+        Cache current = cache();
+        if (current.plantBlacklist.isEmpty() || block == null) {
+            return false;
+        }
+        return isCached(metadata) ? (current.info(block).plantBlacklisted >> metadata & 1) != 0
+            : matches(current.plantBlacklist, block, metadata);
     }
 
     public static boolean isPlantTintWhitelisted(Block block, int metadata) {
-        ensureFresh();
-        return matches(plantWhitelist, block, metadata);
+        Cache current = cache();
+        if (current.plantWhitelist.isEmpty() || block == null) {
+            return false;
+        }
+        return isCached(metadata) ? (current.info(block).plantWhitelisted >> metadata & 1) != 0
+            : matches(current.plantWhitelist, block, metadata);
     }
 
     public static boolean isLeafTintBlacklisted(Block block, int metadata) {
-        ensureFresh();
-        return matches(leafBlacklist, block, metadata);
+        Cache current = cache();
+        if (current.leafBlacklist.isEmpty() || block == null) {
+            return false;
+        }
+        return isCached(metadata) ? (current.info(block).leafBlacklisted >> metadata & 1) != 0
+            : matches(current.leafBlacklist, block, metadata);
     }
 
     public static boolean isLeafTintWhitelisted(Block block, int metadata) {
-        ensureFresh();
-        return matches(leafWhitelist, block, metadata);
+        Cache current = cache();
+        if (current.leafWhitelist.isEmpty() || block == null) {
+            return false;
+        }
+        return isCached(metadata) ? (current.info(block).leafWhitelisted >> metadata & 1) != 0
+            : matches(current.leafWhitelist, block, metadata);
     }
 
     private static boolean matches(List<Rule> rules, Block block, int metadata) {
@@ -189,10 +249,6 @@ public final class SnowBlockRegistry {
     }
 
     private static int capabilities(Block block) {
-        Integer cached = CAPABILITY_CACHE.get(block);
-        if (cached != null) {
-            return cached.intValue();
-        }
         int caps = 0;
         if (block instanceof BlockFence || block instanceof BlockFenceGate
             || block instanceof BlockWall
@@ -213,9 +269,11 @@ public final class SnowBlockRegistry {
         if (block instanceof BlockStairs) {
             caps |= CAP_STAIRS;
         }
-        boolean excludedCrop = block instanceof BlockCrops || block instanceof BlockStem
+        // Water plants such as seagrass share IShearable with land plants, but snow cannot lie under water.
+        boolean excluded = block.getMaterial() == Material.water || block instanceof BlockCrops
+            || block instanceof BlockStem
             || block instanceof BlockNetherWart;
-        if (!excludedCrop) {
+        if (!excluded) {
             if (block instanceof BlockBush) {
                 caps |= CAP_BUSH;
             }
@@ -226,7 +284,6 @@ public final class SnowBlockRegistry {
                 caps |= CAP_SHEARABLE;
             }
         }
-        CAPABILITY_CACHE.put(block, Integer.valueOf(caps));
         return caps;
     }
 
