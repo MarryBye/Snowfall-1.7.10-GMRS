@@ -87,6 +87,8 @@ public class SnowOverlayRenderer {
         GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glDisable(GL11.GL_BLEND);
+        // The game turns fog off right before this event but keeps its parameters; the terrain around has fog.
+        GL11.glEnable(GL11.GL_FOG);
         minecraft.entityRenderer.enableLightmap(event.partialTicks);
         minecraft.getTextureManager()
             .bindTexture(TextureMap.locationBlocksTexture);

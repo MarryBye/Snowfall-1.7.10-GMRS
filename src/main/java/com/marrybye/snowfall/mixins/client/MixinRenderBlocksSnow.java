@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.IBlockAccess;
-import net.minecraftforge.client.MinecraftForgeClient;
+import net.minecraftforge.client.ForgeHooksClient;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -33,7 +33,10 @@ public class MixinRenderBlocksSnow {
         if (!Config.enabled || !Config.snowLogging) {
             return;
         }
-        if (MinecraftForgeClient.getRenderPass() != 0) {
+        // Not MinecraftForgeClient.getRenderPass(): that is the entity pass of the main thread, so chunk builder
+        // threads
+        // would skip the snow at random. Angelica keeps the world pass per thread.
+        if (ForgeHooksClient.getWorldRenderPass() != 0) {
             return;
         }
         if (block == null || block.getRenderBlockPass() != 0) {
