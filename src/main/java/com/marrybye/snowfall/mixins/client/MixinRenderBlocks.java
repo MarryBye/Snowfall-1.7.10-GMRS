@@ -2,12 +2,16 @@ package com.marrybye.snowfall.mixins.client;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.RenderBlocks;
+import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.marrybye.snowfall.client.FrostedLeafIcons;
 import com.marrybye.snowfall.client.SnowClientWorld;
 import com.marrybye.snowfall.common.world.SnowSupport;
 
@@ -17,6 +21,20 @@ import com.marrybye.snowfall.common.world.SnowSupport;
  */
 @Mixin(RenderBlocks.class)
 public class MixinRenderBlocks {
+
+    /** A colour cannot whiten a texture that is green itself, so such leaves get a frosted copy of it. */
+    @Inject(
+        method = "getBlockIcon(Lnet/minecraft/block/Block;Lnet/minecraft/world/IBlockAccess;IIII)Lnet/minecraft/util/IIcon;",
+        at = @At("RETURN"),
+        cancellable = true,
+        require = 0)
+    private void snowfall$frostedLeafIcon(Block block, IBlockAccess world, int x, int y, int z, int side,
+        CallbackInfoReturnable<IIcon> cir) {
+        IIcon frosted = FrostedLeafIcons.get(cir.getReturnValue());
+        if (frosted != null && SnowSupport.shouldTintLeaves(world, SnowClientWorld.resolve(world), x, y, z)) {
+            cir.setReturnValue(frosted);
+        }
+    }
 
     @Redirect(
         method = "renderStandardBlock",

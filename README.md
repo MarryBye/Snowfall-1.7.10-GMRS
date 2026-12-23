@@ -108,6 +108,8 @@ when leaves, vines or moss are present, while wooden planks and roofs under a tr
 rather than tree trunks. Snow and ice melting continues near warm light sources even during snowfall.
 
 Leaves and plants keep their vanilla textures and receive a blended frost tint that preserves base colour variation.
+Leaves whose texture is already green, such as the firs of Biomes O' Plenty, get a frosted copy of that texture, which
+is made while the game loads.
 The tint applies in snowy biomes, under snow and on open columns in snowy weather, and stops under a solid roof so
 indoor foliage stays green. Biomes O' Plenty colorized leaves, foliage, wisteria, tree moss and flower vine are
 supported through a late client mixin with both development and SRG method names. Plant and leaf tint whitelists and

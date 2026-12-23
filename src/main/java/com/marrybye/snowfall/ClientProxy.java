@@ -3,6 +3,7 @@ package com.marrybye.snowfall;
 import net.minecraftforge.common.MinecraftForge;
 
 import com.marrybye.mbui.api.MbUiRegistry;
+import com.marrybye.snowfall.client.FrostedLeafIcons;
 import com.marrybye.snowfall.client.SnowClientData;
 import com.marrybye.snowfall.client.SnowClientSyncHandler;
 import com.marrybye.snowfall.client.SnowConfigProvider;
@@ -29,6 +30,7 @@ public class ClientProxy extends CommonProxy {
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
         MbUiRegistry.register(new SnowConfigProvider());
+        MinecraftForge.EVENT_BUS.register(new FrostedLeafIcons());
     }
 
     @Override

@@ -889,6 +889,18 @@ public final class SnowSupport {
         }
     }
 
+    /** The game only puts snow on free ground while a chunk is generated, so plants in the open would stay bare. */
+    static void coverOpenPlant(World world, int x, int z) {
+        int y = world.getPrecipitationHeight(x, z);
+        if (y <= 0 || y > 255 || SnowLogging.getLayers(world, x, y, z) > 0) {
+            return;
+        }
+        if (world.getBlock(x, y, z) != Blocks.snow_layer && canSupportSnow(world, x, y - 1, z)
+            && !isTooBright(world, x, y, z)) {
+            SnowLogging.snowlog(world, x, y, z, false, false);
+        }
+    }
+
     /**
      * True when the automatic visual snow base belongs on this block in visual mode: it is supported by the snow map
      * rules, rests on a non-air block and all four horizontal neighbours carry snow.

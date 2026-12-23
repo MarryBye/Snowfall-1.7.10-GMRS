@@ -13,6 +13,7 @@
                    "MixinWorld"
                ],
     "client":  [
+                   "client.MixinAngelicaBlender",
                    "client.MixinBiomeGenBase",
                    "client.MixinBlockDoublePlant",
                    "client.MixinBlockFoliageOverrides",

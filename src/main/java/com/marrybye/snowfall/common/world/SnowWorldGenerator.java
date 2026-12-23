@@ -17,8 +17,9 @@ import cpw.mods.fml.common.IWorldGenerator;
 
 /**
  * Applies absolute winter while a chunk is generated: freezes surface water, quenches surface lava, adds the top snow
- * layer and the snow under tree canopies. Normal worlds only get the under-tree snow in snowy biomes and the powder
- * snow patches. The powder snow thresholds mirror the 26.4 powder_snow_surface and powder_snow_under_surface rules.
+ * layer and the snow under tree canopies. In snowy biomes normal worlds get the under-tree snow, snow on the plants in
+ * the open and the powder snow patches. The powder snow thresholds mirror the 26.4 powder_snow_surface and
+ * powder_snow_under_surface rules.
  */
 public class SnowWorldGenerator implements IWorldGenerator {
 
@@ -64,6 +65,8 @@ public class SnowWorldGenerator implements IWorldGenerator {
                     }
                 } else if (snowy && Config.snowWorldgenUnderTrees && canopy.booleanValue()) {
                     SnowSupport.accumulateColumn(world, worldX, worldZ, true, canopy);
+                } else if (snowy) {
+                    SnowSupport.coverOpenPlant(world, worldX, worldZ);
                 }
 
                 if (snowy && Config.powderSnowWorldgen) {
