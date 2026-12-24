@@ -28,6 +28,7 @@ public class SnowTickHandler {
         }
         World world = event.world;
         SnowChunkStorage.dropUnloaded(world);
+        SnowSyncHandler.flushResends(world);
         if (!Config.enabled || SnowSupport.isExcludedDimension(world)) {
             return;
         }

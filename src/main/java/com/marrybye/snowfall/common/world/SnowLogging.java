@@ -24,6 +24,7 @@ import net.minecraft.world.WorldServer;
 
 import com.marrybye.snowfall.Config;
 import com.marrybye.snowfall.Snowfall;
+import com.marrybye.snowfall.common.handler.SnowSyncHandler;
 import com.marrybye.snowfall.common.network.SnowLayerMessage;
 import com.marrybye.snowfall.common.network.SnowfallNetwork;
 import com.marrybye.snowfall.compat.oceansandcaves.OceansSnowBridge;
@@ -59,7 +60,10 @@ public final class SnowLogging {
         return snowlog(world, x, y, z, playSound, true);
     }
 
-    /** Adds one visual snow layer to the block, optionally suppressing immediate network sync (for worldgen). */
+    /**
+     * Adds one visual snow layer to the block. Without the immediate sync (for worldgen) the whole chunk is queued
+     * instead, for the players that already hold it.
+     */
     public static boolean snowlog(World world, int x, int y, int z, boolean playSound, boolean sendSync) {
         if (world.isRemote || !Config.enabled || !Config.snowLogging || !Config.realSnowLogging) {
             return false;
@@ -81,6 +85,8 @@ public final class SnowLogging {
         }
         if (sendSync) {
             sync(world, x, y, z);
+        } else {
+            SnowSyncHandler.queueResend(world, x >> 4, z >> 4);
         }
         if (playSound) {
             Block.SoundType sound = Blocks.snow_layer.stepSound;

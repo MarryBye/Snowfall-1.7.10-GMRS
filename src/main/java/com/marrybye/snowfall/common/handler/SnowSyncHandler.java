@@ -1,5 +1,10 @@
 package com.marrybye.snowfall.common.handler;
 
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.management.PlayerManager;
@@ -14,6 +19,7 @@ import com.marrybye.snowfall.common.network.SnowChunkMessage;
 import com.marrybye.snowfall.common.network.SnowConfigSyncMessage;
 import com.marrybye.snowfall.common.network.SnowfallNetwork;
 import com.marrybye.snowfall.common.world.SnowChunkStorage;
+import com.marrybye.snowfall.common.world.SnowLogging;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
@@ -21,6 +27,8 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 
 /** Synchronizes the visual snow map and the server gameplay configuration to clients. */
 public class SnowSyncHandler {
+
+    private static final Map<World, Set<Long>> PENDING_RESENDS = new WeakHashMap<World, Set<Long>>();
 
     private int sentConfigVersion = -1;
 
@@ -66,8 +74,34 @@ public class SnowSyncHandler {
             .sendTo(new SnowChunkMessage(event.chunk.chunkXPos, event.chunk.chunkZPos, null, null), event.player);
     }
 
-    /** Sends the whole snow map of a chunk to everyone who already has it, after a silent bulk change. */
-    public static void resendChunk(World world, int chunkX, int chunkZ) {
+    /** Remembers a chunk whose snow map changed silently; see {@link #flushResends(World)}. */
+    public static void queueResend(World world, int chunkX, int chunkZ) {
+        Set<Long> pending = PENDING_RESENDS.get(world);
+        if (pending == null) {
+            pending = new HashSet<Long>();
+            PENDING_RESENDS.put(world, pending);
+        }
+        pending.add(Long.valueOf(SnowLogging.chunkKey(chunkX, chunkZ)));
+    }
+
+    /**
+     * Sends silently changed chunks to the players that already hold them. World generation covers a window that
+     * reaches into the neighbouring chunks, and those may have been sent to a player long before.
+     */
+    public static void flushResends(World world) {
+        Set<Long> pending = PENDING_RESENDS.remove(world);
+        if (pending == null) {
+            return;
+        }
+        for (Long chunkKey : pending) {
+            resendChunk(
+                world,
+                SnowLogging.chunkXFromKey(chunkKey.longValue()),
+                SnowLogging.chunkZFromKey(chunkKey.longValue()));
+        }
+    }
+
+    private static void resendChunk(World world, int chunkX, int chunkZ) {
         if (!(world instanceof WorldServer)) {
             return;
         }

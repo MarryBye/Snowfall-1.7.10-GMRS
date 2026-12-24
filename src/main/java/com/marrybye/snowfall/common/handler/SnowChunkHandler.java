@@ -216,7 +216,6 @@ public class SnowChunkHandler {
                 }
             }
             SnowChunkStorage.setWinterCovered(world, chunkX, chunkZ, true);
-            SnowSyncHandler.resendChunk(world, chunkX, chunkZ);
             Snowfall.debug("Covered existing chunk " + chunkX + ", " + chunkZ + " for absolute winter.");
             iterator.remove();
         }
