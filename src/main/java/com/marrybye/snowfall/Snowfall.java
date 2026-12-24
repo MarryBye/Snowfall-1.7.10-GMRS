@@ -17,7 +17,7 @@ import cpw.mods.fml.common.event.FMLServerStoppedEvent;
     name = Snowfall.NAME,
     guiFactory = "com.marrybye.snowfall.client.SnowConfigScreenFactory",
     acceptedMinecraftVersions = "[1.7.10]",
-    dependencies = "required-after:mbui@[2.1.1,);required-after:unimixins")
+    dependencies = "required-after:mbui@[2.1.1,);required-after:unimixins;after:passableleaves")
 public class Snowfall {
 
     public static final String MODID = "snowfall";

@@ -1,5 +1,6 @@
 package com.marrybye.snowfall.common.block;
 
+import java.util.List;
 import java.util.Random;
 
 import net.minecraft.block.Block;
@@ -17,24 +18,30 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.IIcon;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 import com.marrybye.snowfall.Config;
 import com.marrybye.snowfall.Snowfall;
+import com.marrybye.snowfall.common.enchantment.EnchantmentTrailblazer;
 import com.marrybye.snowfall.common.item.ModItems;
+import com.marrybye.snowfall.mixins.AccessorEntityLivingBase;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 /**
- * Powder snow from the modern game. It has no collision, entities sink into it, leather boots protect from the
- * freezing damage and an empty bucket can pick it up.
+ * Powder snow from the modern game. Entities sink into it, leather boots protect from the freezing damage and
+ * carry their wearer on top, and an empty bucket can pick it up.
  */
 public class BlockPowderSnow extends Block {
 
     private static final String FREEZE_TAG = "snowfallFreezeTicks";
     private static final String LAST_FREEZE_TICK_TAG = "snowfallLastFreezeWorldTick";
+    private static final float MAX_CARRIED_FALL = 2.5F;
+    private static final double EPSILON = 1.0E-5D;
+    private static final double CLIMB_SPEED = 0.2D;
 
     @SideOnly(Side.CLIENT)
     private IIcon icon;
@@ -80,11 +87,6 @@ public class BlockPowderSnow extends Block {
         return 1.0F;
     }
 
-    @Override
-    public boolean shouldSideBeRendered(IBlockAccess world, int x, int y, int z, int side) {
-        return world.getBlock(x, y, z) != this && super.shouldSideBeRendered(world, x, y, z, side);
-    }
-
     /** The snow material is replaceable, but like in the modern game a placed block must not delete powder snow. */
     @Override
     public boolean isReplaceable(IBlockAccess world, int x, int y, int z) {
@@ -94,6 +96,25 @@ public class BlockPowderSnow extends Block {
     @Override
     public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
         return null;
+    }
+
+    /**
+     * Leather boots carry their wearer by the modern rules: the block is solid only from above, and sneaking or a long
+     * fall goes through it.
+     */
+    @Override
+    public void addCollisionBoxesToList(World world, int x, int y, int z, AxisAlignedBB mask, List<AxisAlignedBB> list,
+        Entity entity) {
+        if (entity == null || entity.boundingBox.minY < y + 1.0D - EPSILON
+            || entity.fallDistance > MAX_CARRIED_FALL
+            || entity.isSneaking()
+            || !canWalkOnPowderSnow(entity)) {
+            return;
+        }
+        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(x, y, z, x + 1, y + 1, z + 1);
+        if (mask.intersectsWith(box)) {
+            list.add(box);
+        }
     }
 
     @Override
@@ -124,19 +145,20 @@ public class BlockPowderSnow extends Block {
             return;
         }
         EntityLivingBase living = (EntityLivingBase) entity;
-        boolean protectedFromCold = Config.powderSnowLeatherBoots && hasLeatherBoots(living);
-        boolean immuneMob = living instanceof EntitySnowman;
-
-        if (immuneMob || protectedFromCold) {
-            living.motionX *= 0.9D;
-            living.motionZ *= 0.9D;
-            living.motionY *= 0.9D;
+        boolean resistsCold = resistsCold(living);
+        if (!movesFreely(living)) {
+            double horizontal = EnchantmentTrailblazer.easeSlowdown(living, resistsCold ? 0.9D : 0.75D);
+            living.motionX *= horizontal;
+            living.motionZ *= horizontal;
+            living.motionY *= resistsCold ? 0.9D : 0.6D;
+            if (living.motionY < CLIMB_SPEED && canWalkOnPowderSnow(living)
+                && ((AccessorEntityLivingBase) living).snowfall$isJumping()) {
+                living.motionY = CLIMB_SPEED;
+            }
+        }
+        if (resistsCold) {
             return;
         }
-
-        living.motionX *= 0.75D;
-        living.motionZ *= 0.75D;
-        living.motionY *= 0.6D;
 
         if (world.isRemote || !Config.powderSnowFreezing) {
             return;
@@ -167,7 +189,39 @@ public class BlockPowderSnow extends Block {
         data.setLong(LAST_FREEZE_TICK_TAG, now);
     }
 
-    private boolean hasLeatherBoots(EntityLivingBase living) {
+    /** @return true if the entity is inside powder snow and nothing protects it from the cold. */
+    public static boolean isFreezing(EntityLivingBase living) {
+        if (living.noClip || resistsCold(living)) {
+            return false;
+        }
+        AxisAlignedBB box = living.boundingBox.contract(0.001D, 0.001D, 0.001D);
+        for (int x = MathHelper.floor_double(box.minX); x <= MathHelper.floor_double(box.maxX); x++) {
+            for (int y = MathHelper.floor_double(box.minY); y <= MathHelper.floor_double(box.maxY); y++) {
+                for (int z = MathHelper.floor_double(box.minZ); z <= MathHelper.floor_double(box.maxZ); z++) {
+                    if (living.worldObj.getBlock(x, y, z) instanceof BlockPowderSnow) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean resistsCold(EntityLivingBase living) {
+        return living instanceof EntitySnowman || Config.powderSnowLeatherBoots && hasLeatherBoots(living);
+    }
+
+    private static boolean canWalkOnPowderSnow(Entity entity) {
+        return Config.powderSnowBootsWalk && entity instanceof EntityLivingBase
+            && hasLeatherBoots((EntityLivingBase) entity);
+    }
+
+    /** Flying players pass at full speed, and so do spectators, whom Et Futurum Requiem gives no clipping. */
+    private static boolean movesFreely(EntityLivingBase living) {
+        return living.noClip || living instanceof EntityPlayer && ((EntityPlayer) living).capabilities.isFlying;
+    }
+
+    private static boolean hasLeatherBoots(EntityLivingBase living) {
         ItemStack boots = living.getEquipmentInSlot(1);
         return boots != null && boots.getItem() == Items.leather_boots;
     }

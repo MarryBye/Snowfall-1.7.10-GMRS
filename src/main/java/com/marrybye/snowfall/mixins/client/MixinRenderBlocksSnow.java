@@ -13,9 +13,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.marrybye.snowfall.Config;
+import com.marrybye.snowfall.client.PowderSnowInterior;
 import com.marrybye.snowfall.client.SnowBakedData;
 import com.marrybye.snowfall.client.SnowRenderUtil;
 import com.marrybye.snowfall.client.SnowShaderCompat;
+import com.marrybye.snowfall.common.block.ModBlocks;
 import com.marrybye.snowfall.common.world.SnowLogging;
 import com.marrybye.snowfall.common.world.SnowSupport;
 
@@ -27,6 +29,15 @@ import com.marrybye.snowfall.common.world.SnowSupport;
  */
 @Mixin(RenderBlocks.class)
 public class MixinRenderBlocksSnow {
+
+    @Inject(method = "renderBlockByRenderType", at = @At("RETURN"))
+    private void snowfall$renderPowderSnowInterior(Block block, int x, int y, int z,
+        CallbackInfoReturnable<Boolean> cir) {
+        RenderBlocks renderer = (RenderBlocks) (Object) this;
+        if (block == ModBlocks.powderSnow && renderer.blockAccess != null && !renderer.hasOverrideBlockTexture()) {
+            PowderSnowInterior.render(renderer, renderer.blockAccess, block, x, y, z);
+        }
+    }
 
     @Inject(method = "renderBlockByRenderType", at = @At("RETURN"), cancellable = true)
     private void snowfall$renderFakeSnow(Block block, int x, int y, int z, CallbackInfoReturnable<Boolean> cir) {

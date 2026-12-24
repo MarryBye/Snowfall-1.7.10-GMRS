@@ -3,6 +3,7 @@ package com.marrybye.snowfall;
 import net.minecraftforge.common.MinecraftForge;
 
 import com.marrybye.mbui.api.MbUiRegistry;
+import com.marrybye.snowfall.client.FrostOverlayHandler;
 import com.marrybye.snowfall.client.FrostedLeafIcons;
 import com.marrybye.snowfall.client.SnowClientData;
 import com.marrybye.snowfall.client.SnowClientSyncHandler;
@@ -62,5 +63,10 @@ public class ClientProxy extends CommonProxy {
             .register(new SnowClientSyncHandler());
         MinecraftForge.EVENT_BUS.register(new SnowGuiOverlayHandler());
         MinecraftForge.EVENT_BUS.register(new SnowHudOverlayHandler());
+        FrostOverlayHandler frostOverlay = new FrostOverlayHandler();
+        MinecraftForge.EVENT_BUS.register(frostOverlay);
+        FMLCommonHandler.instance()
+            .bus()
+            .register(frostOverlay);
     }
 }

@@ -3,6 +3,7 @@ package com.marrybye.snowfall;
 import net.minecraftforge.common.MinecraftForge;
 
 import com.marrybye.snowfall.common.block.ModBlocks;
+import com.marrybye.snowfall.common.enchantment.EnchantmentTrailblazer;
 import com.marrybye.snowfall.common.handler.SnowChunkHandler;
 import com.marrybye.snowfall.common.handler.SnowInteractionHandler;
 import com.marrybye.snowfall.common.handler.SnowSyncHandler;
@@ -29,6 +30,7 @@ public class CommonProxy {
                 + Config.snowLogging
                 + ", realSnowLogging="
                 + Config.realSnowLogging);
+        EnchantmentTrailblazer.register(Config.trailblazerEnchantmentId);
         registerNetworkHandlers();
         ModBlocks.init();
         ModItems.init();
@@ -50,6 +52,7 @@ public class CommonProxy {
     }
 
     public void init(FMLInitializationEvent event) {
+        EnchantmentTrailblazer.resolve();
         GameRegistry.registerWorldGenerator(new SnowWorldGenerator(), 10000);
         FMLCommonHandler.instance()
             .bus()

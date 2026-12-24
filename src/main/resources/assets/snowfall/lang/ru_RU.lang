@@ -78,13 +78,20 @@ config.snowfall.retrofitExistingChunks=ÐžÐ±Ñ€Ð°Ð±Ð¾Ñ‚Ð°Ñ‚Ñ
 config.snowfall.retrofitExistingChunks.tooltip=ÐŸÐ¾ ÑƒÐ¼Ð¾Ð»Ñ‡Ð°Ð½Ð¸ÑŽ Ð²Ñ‹ÐºÐ»ÑŽÑ‡ÐµÐ½Ð¾. Ð•ÑÐ»Ð¸ Ð²ÐºÐ»ÑŽÑ‡Ð¸Ñ‚ÑŒ, Ñ‡Ð°Ð½ÐºÐ¸, ÑÐ¾Ð·Ð´Ð°Ð½Ð½Ñ‹Ðµ Ð´Ð¾ Ð²ÐºÐ»ÑŽÑ‡ÐµÐ½Ð¸Ñ Ð°Ð±ÑÐ¾Ð»ÑŽÑ‚Ð½Ð¾Ð¹ Ð·Ð¸Ð¼Ñ‹, Ð¾Ð´Ð¸Ð½ Ñ€Ð°Ð· Ð¿Ð¾ÐºÑ€Ñ‹Ð²Ð°ÑŽÑ‚ÑÑ ÑÐ½ÐµÐ³Ð¾Ð¼ Ð¿Ñ€Ð¸ Ð·Ð°Ð³Ñ€ÑƒÐ·ÐºÐµ.
 
 config.snowfall.powderSnowWorldgen=Ð“ÐµÐ½ÐµÑ€Ð°Ñ†Ð¸Ñ Ñ€Ñ‹Ñ…Ð»Ð¾Ð³Ð¾ ÑÐ½ÐµÐ³Ð°
-config.snowfall.powderSnowWorldgen.tooltip=Ð¡Ð¾Ð·Ð´Ð°Ñ‘Ñ‚ Ð¿ÑÑ‚Ð½Ð° Ñ€Ñ‹Ñ…Ð»Ð¾Ð³Ð¾ ÑÐ½ÐµÐ³Ð° Ð² ÑÐ½ÐµÐ¶Ð½Ñ‹Ñ… Ð±Ð¸Ð¾Ð¼Ð°Ñ….
+config.snowfall.powderSnowWorldgen.tooltip=Создаёт пятна рыхлого снега на снежных горных склонах.
 config.snowfall.powderSnowFreezing=Ð£Ñ€Ð¾Ð½ Ð¾Ñ‚ Ñ…Ð¾Ð»Ð¾Ð´Ð°
 config.snowfall.powderSnowFreezing.tooltip=Ð¡ÑƒÑ‰ÐµÑÑ‚Ð²Ð° Ð²Ð½ÑƒÑ‚Ñ€Ð¸ Ñ€Ñ‹Ñ…Ð»Ð¾Ð³Ð¾ ÑÐ½ÐµÐ³Ð° Ð¿Ð¾Ð»ÑƒÑ‡Ð°ÑŽÑ‚ ÑƒÑ€Ð¾Ð½ Ð¾Ñ‚ Ð·Ð°Ð¼ÐµÑ€Ð·Ð°Ð½Ð¸Ñ.
 config.snowfall.powderSnowDamageInterval=Ð˜Ð½Ñ‚ÐµÑ€Ð²Ð°Ð» Ð·Ð°Ð¼ÐµÑ€Ð·Ð°Ð½Ð¸Ñ
 config.snowfall.powderSnowDamageInterval.tooltip=Ð¢Ð¸ÐºÐ¸ Ð¼ÐµÐ¶Ð´Ñƒ ÑƒÐ´Ð°Ñ€Ð°Ð¼Ð¸ Ñ…Ð¾Ð»Ð¾Ð´Ð°.
 config.snowfall.powderSnowLeatherBoots=Ð—Ð°Ñ‰Ð¸Ñ‚Ð° ÐºÐ¾Ð¶Ð°Ð½Ñ‹Ñ… Ð±Ð¾Ñ‚Ð¸Ð½Ð¾Ðº
 config.snowfall.powderSnowLeatherBoots.tooltip=ÐšÐ¾Ð¶Ð°Ð½Ñ‹Ðµ Ð±Ð¾Ñ‚Ð¸Ð½ÐºÐ¸ Ð·Ð°Ñ‰Ð¸Ñ‰Ð°ÑŽÑ‚ Ð¾Ñ‚ Ð·Ð°Ð¼ÐµÑ€Ð·Ð°Ð½Ð¸Ñ.
+config.snowfall.powderSnowBootsWalk=Ходьба по рыхлому снегу в кожаных ботинках
+config.snowfall.powderSnowBootsWalk.tooltip=Кожаные ботинки держат на рыхлом снегу. Чтобы провалиться, присядьте или упадите с высоты больше 2,5 блока. Прыжок внутри снега поднимает вверх.
+config.snowfall.powderSnowFrostOverlay=Иней на экране
+config.snowfall.powderSnowFrostOverlay.tooltip=Края экрана покрываются инеем, пока вы замерзаете в рыхлом снегу.
+config.snowfall.trailblazerEnchantmentId=ID зачарования «Следопыт»
+config.snowfall.trailblazerEnchantmentId.tooltip=Нужен перезапуск. -1 отключает зачарование. На сервере и клиентах должно быть одинаковым. Если установлен Passable Leaves, действует его настройка.
+enchantment.trailblazer=Следопыт
 config.snowfall.powderSnowExtinguishFire=Ð¢ÑƒÑˆÐ¸Ñ‚ÑŒ Ð¾Ð³Ð¾Ð½ÑŒ
 config.snowfall.powderSnowExtinguishFire.tooltip=Ð Ñ‹Ñ…Ð»Ñ‹Ð¹ ÑÐ½ÐµÐ³ Ñ‚ÑƒÑˆÐ¸Ñ‚ Ð³Ð¾Ñ€ÑÑ‰Ð¸Ñ… ÑÑƒÑ‰ÐµÑÑ‚Ð².
 

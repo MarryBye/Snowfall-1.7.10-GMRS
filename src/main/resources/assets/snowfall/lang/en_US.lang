@@ -78,13 +78,20 @@ config.snowfall.retrofitExistingChunks=Retrofit Existing Chunks
 config.snowfall.retrofitExistingChunks.tooltip=Off by default. When on, chunks generated before Absolute Winter was enabled are covered once when they load.
 
 config.snowfall.powderSnowWorldgen=Powder Snow Worldgen
-config.snowfall.powderSnowWorldgen.tooltip=Generates powder snow patches in snowy biomes.
+config.snowfall.powderSnowWorldgen.tooltip=Generates powder snow patches on snowy mountain slopes.
 config.snowfall.powderSnowFreezing=Freezing Damage
 config.snowfall.powderSnowFreezing.tooltip=Entities inside powder snow take freezing damage.
 config.snowfall.powderSnowDamageInterval=Freezing Interval
 config.snowfall.powderSnowDamageInterval.tooltip=Ticks between freezing damage hits.
 config.snowfall.powderSnowLeatherBoots=Leather Boots Protection
 config.snowfall.powderSnowLeatherBoots.tooltip=Leather boots prevent freezing damage.
+config.snowfall.powderSnowBootsWalk=Leather Boots Walk on Powder Snow
+config.snowfall.powderSnowBootsWalk.tooltip=Leather boots carry you on top of powder snow. Sneak or fall from more than 2.5 blocks to sink in, hold jump inside to climb.
+config.snowfall.powderSnowFrostOverlay=Frost on the Screen
+config.snowfall.powderSnowFrostOverlay.tooltip=Frost covers the edges of the screen while you freeze in powder snow.
+config.snowfall.trailblazerEnchantmentId=Trailblazer Enchantment ID
+config.snowfall.trailblazerEnchantmentId.tooltip=Needs a restart. -1 turns the enchantment off. Must be the same on the server and its clients. With Passable Leaves installed its option counts.
+enchantment.trailblazer=Trailblazer
 config.snowfall.powderSnowExtinguishFire=Extinguish Fire
 config.snowfall.powderSnowExtinguishFire.tooltip=Powder snow puts out burning entities.
 

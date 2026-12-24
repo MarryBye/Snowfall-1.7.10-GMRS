@@ -4,8 +4,10 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.enchantment.Enchantment;
 import net.minecraftforge.common.config.Configuration;
 
+import com.marrybye.snowfall.common.enchantment.EnchantmentTrailblazer;
 import com.marrybye.snowfall.common.world.SnowSupport;
 
 /**
@@ -106,7 +108,7 @@ public final class Config {
     public static String[] leafTintBlacklist = new String[0];
 
     // Powder snow
-    /** Generate powder snow patches in snowy biomes. */
+    /** Generate powder snow patches on snowy mountain slopes. */
     public static boolean powderSnowWorldgen = true;
     /** Apply freezing damage while an entity is inside powder snow. */
     public static boolean powderSnowFreezing = true;
@@ -114,6 +116,12 @@ public final class Config {
     public static int powderSnowDamageInterval = 40;
     /** Leather boots protect against freezing damage. */
     public static boolean powderSnowLeatherBoots = true;
+    /** Leather boots carry their wearer on top of powder snow. */
+    public static boolean powderSnowBootsWalk = true;
+    /** Frost on the edges of the screen while the player freezes. Client only. */
+    public static boolean powderSnowFrostOverlay = true;
+    /** Id of the Trailblazer enchantment, -1 turns it off. */
+    public static int trailblazerEnchantmentId = EnchantmentTrailblazer.DEFAULT_ID;
     /** Powder snow extinguishes burning entities. */
     public static boolean powderSnowExtinguishFire = true;
 
@@ -314,7 +322,7 @@ public final class Config {
             "powderSnowWorldgen",
             POWDER,
             powderSnowWorldgen,
-            "Generate powder snow patches in snowy biomes.");
+            "Generate powder snow patches on snowy mountain slopes.");
         powderSnowFreezing = configuration.getBoolean(
             "powderSnowFreezing",
             POWDER,
@@ -332,6 +340,23 @@ public final class Config {
             POWDER,
             powderSnowLeatherBoots,
             "Leather boots protect against freezing damage.");
+        powderSnowBootsWalk = configuration.getBoolean(
+            "powderSnowBootsWalk",
+            POWDER,
+            powderSnowBootsWalk,
+            "Leather boots carry their wearer on top of powder snow. Sneaking or a long fall still goes through.");
+        powderSnowFrostOverlay = configuration.getBoolean(
+            "powderSnowFrostOverlay",
+            POWDER,
+            powderSnowFrostOverlay,
+            "Show frost on the edges of the screen while freezing in powder snow.");
+        trailblazerEnchantmentId = configuration.getInt(
+            "trailblazerEnchantmentId",
+            POWDER,
+            trailblazerEnchantmentId,
+            -1,
+            Enchantment.enchantmentsList.length - 1,
+            "Id of the Trailblazer enchantment, needs a restart. -1 = off. A taken id is replaced by a free one. Must be the same on the server and its clients. With Passable Leaves installed its option counts.");
         powderSnowExtinguishFire = configuration.getBoolean(
             "powderSnowExtinguishFire",
             POWDER,
@@ -475,6 +500,17 @@ public final class Config {
             .set(powderSnowDamageInterval);
         configuration.get(POWDER, "powderSnowLeatherBoots", true, "Leather boots protect from freezing.")
             .set(powderSnowLeatherBoots);
+        configuration.get(POWDER, "powderSnowBootsWalk", true, "Leather boots walk on powder snow.")
+            .set(powderSnowBootsWalk);
+        configuration.get(POWDER, "powderSnowFrostOverlay", true, "Frost on the screen while freezing.")
+            .set(powderSnowFrostOverlay);
+        configuration
+            .get(
+                POWDER,
+                "trailblazerEnchantmentId",
+                EnchantmentTrailblazer.DEFAULT_ID,
+                "Id of the Trailblazer enchantment.")
+            .set(trailblazerEnchantmentId);
         configuration.get(POWDER, "powderSnowExtinguishFire", true, "Powder snow extinguishes fire.")
             .set(powderSnowExtinguishFire);
 
@@ -721,6 +757,7 @@ public final class Config {
         s.powderSnowFreezing = powderSnowFreezing;
         s.powderSnowDamageInterval = powderSnowDamageInterval;
         s.powderSnowLeatherBoots = powderSnowLeatherBoots;
+        s.powderSnowBootsWalk = powderSnowBootsWalk;
         s.powderSnowExtinguishFire = powderSnowExtinguishFire;
         return s;
     }
@@ -764,6 +801,7 @@ public final class Config {
         powderSnowFreezing = s.powderSnowFreezing;
         powderSnowDamageInterval = s.powderSnowDamageInterval;
         powderSnowLeatherBoots = s.powderSnowLeatherBoots;
+        powderSnowBootsWalk = s.powderSnowBootsWalk;
         powderSnowExtinguishFire = s.powderSnowExtinguishFire;
     }
 
@@ -808,6 +846,7 @@ public final class Config {
         public boolean powderSnowFreezing;
         public int powderSnowDamageInterval;
         public boolean powderSnowLeatherBoots;
+        public boolean powderSnowBootsWalk;
         public boolean powderSnowExtinguishFire;
 
     }

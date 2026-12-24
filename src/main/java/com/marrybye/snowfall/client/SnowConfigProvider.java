@@ -1,6 +1,7 @@
 package com.marrybye.snowfall.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.enchantment.Enchantment;
 
 import com.marrybye.mbui.api.MbConfigCategory;
 import com.marrybye.mbui.api.MbConfigScreenBuilder;
@@ -8,6 +9,7 @@ import com.marrybye.mbui.api.MbConfigScreenProvider;
 import com.marrybye.mbui.ui.UiIcons;
 import com.marrybye.snowfall.Config;
 import com.marrybye.snowfall.Snowfall;
+import com.marrybye.snowfall.common.enchantment.EnchantmentTrailblazer;
 
 public class SnowConfigProvider implements MbConfigScreenProvider {
 
@@ -317,6 +319,29 @@ public class SnowConfigProvider implements MbConfigScreenProvider {
             () -> Config.powderSnowLeatherBoots,
             value -> Config.powderSnowLeatherBoots = value,
             true);
+        builder.bool(
+            powder,
+            "config.snowfall.powderSnowBootsWalk",
+            "config.snowfall.powderSnowBootsWalk.tooltip",
+            () -> Config.powderSnowBootsWalk,
+            value -> Config.powderSnowBootsWalk = value,
+            true);
+        builder.bool(
+            powder,
+            "config.snowfall.powderSnowFrostOverlay",
+            "config.snowfall.powderSnowFrostOverlay.tooltip",
+            () -> Config.powderSnowFrostOverlay,
+            value -> Config.powderSnowFrostOverlay = value,
+            true);
+        builder.integer(
+            powder,
+            "config.snowfall.trailblazerEnchantmentId",
+            "config.snowfall.trailblazerEnchantmentId.tooltip",
+            () -> Config.trailblazerEnchantmentId,
+            value -> Config.trailblazerEnchantmentId = value,
+            EnchantmentTrailblazer.DEFAULT_ID,
+            -1,
+            Enchantment.enchantmentsList.length - 1);
         builder.bool(
             powder,
             "config.snowfall.powderSnowExtinguishFire",
