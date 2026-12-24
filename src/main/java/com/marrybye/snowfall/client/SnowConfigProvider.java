@@ -314,13 +314,6 @@ public class SnowConfigProvider implements MbConfigScreenProvider {
             10);
         builder.bool(
             powder,
-            "config.snowfall.powderSnowLeatherBoots",
-            "config.snowfall.powderSnowLeatherBoots.tooltip",
-            () -> Config.powderSnowLeatherBoots,
-            value -> Config.powderSnowLeatherBoots = value,
-            true);
-        builder.bool(
-            powder,
             "config.snowfall.powderSnowBootsWalk",
             "config.snowfall.powderSnowBootsWalk.tooltip",
             () -> Config.powderSnowBootsWalk,

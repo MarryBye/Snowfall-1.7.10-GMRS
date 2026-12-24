@@ -146,14 +146,14 @@ into horizontal runs.
 ## Powder snow
 
 Entities sink into powder snow, burning entities are extinguished, and the cold damages living
-entities unless they wear leather boots or are snow golems. An empty bucket picks it up, and the powder snow bucket
+entities other than snow golems, with or without leather boots. An empty bucket picks it up, and the powder snow bucket
 places it on the clicked face. Freezing ticks are tracked per entity and reset after leaving powder snow, so stacked
 powder snow blocks do not double the damage rate. Patches generate on open snowy
 mountain slopes only, in mountain biomes or from 32 blocks above the ground level of the world, with the noise
 thresholds of the 26.4 material rules. Forests, plains and the ground under trees get none. From the inside the snow is
 opaque, so a buried player sees nothing but snow.
 
-Leather boots also carry their wearer on top of powder snow. Sneaking or a fall from more than 2.5 blocks sinks in, the
+Leather boots carry their wearer on top of powder snow and ease moving inside it. Sneaking or a fall from more than 2.5 blocks sinks in, the
 sides and the bottom stay open, and holding jump inside climbs to the top. Flying players are not slowed.
 
 While the player freezes, frost creeps over the edges of the screen. It is complete after seven seconds and melts twice as

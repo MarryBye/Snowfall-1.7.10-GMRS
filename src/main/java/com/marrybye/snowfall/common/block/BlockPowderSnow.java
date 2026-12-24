@@ -145,22 +145,18 @@ public class BlockPowderSnow extends Block {
             return;
         }
         EntityLivingBase living = (EntityLivingBase) entity;
-        boolean resistsCold = resistsCold(living);
+        boolean movesEasily = living instanceof EntitySnowman || canWalkOnPowderSnow(living);
         if (!movesFreely(living)) {
-            double horizontal = EnchantmentTrailblazer.easeSlowdown(living, resistsCold ? 0.9D : 0.75D);
+            double horizontal = EnchantmentTrailblazer.easeSlowdown(living, movesEasily ? 0.9D : 0.75D);
             living.motionX *= horizontal;
             living.motionZ *= horizontal;
-            living.motionY *= resistsCold ? 0.9D : 0.6D;
+            living.motionY *= movesEasily ? 0.9D : 0.6D;
             if (living.motionY < CLIMB_SPEED && canWalkOnPowderSnow(living)
                 && ((AccessorEntityLivingBase) living).snowfall$isJumping()) {
                 living.motionY = CLIMB_SPEED;
             }
         }
-        if (resistsCold) {
-            return;
-        }
-
-        if (world.isRemote || !Config.powderSnowFreezing) {
+        if (world.isRemote || living instanceof EntitySnowman || !Config.powderSnowFreezing) {
             return;
         }
         if (living instanceof EntityPlayer && ((EntityPlayer) living).capabilities.isCreativeMode) {
@@ -189,9 +185,9 @@ public class BlockPowderSnow extends Block {
         data.setLong(LAST_FREEZE_TICK_TAG, now);
     }
 
-    /** @return true if the entity is inside powder snow and nothing protects it from the cold. */
+    /** @return true if the entity is inside powder snow and feels the cold; leather boots do not help. */
     public static boolean isFreezing(EntityLivingBase living) {
-        if (living.noClip || resistsCold(living)) {
+        if (living.noClip || living instanceof EntitySnowman) {
             return false;
         }
         AxisAlignedBB box = living.boundingBox.contract(0.001D, 0.001D, 0.001D);
@@ -205,10 +201,6 @@ public class BlockPowderSnow extends Block {
             }
         }
         return false;
-    }
-
-    private static boolean resistsCold(EntityLivingBase living) {
-        return living instanceof EntitySnowman || Config.powderSnowLeatherBoots && hasLeatherBoots(living);
     }
 
     private static boolean canWalkOnPowderSnow(Entity entity) {

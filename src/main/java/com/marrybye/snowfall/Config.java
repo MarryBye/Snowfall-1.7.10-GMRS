@@ -115,7 +115,6 @@ public final class Config {
     /** Ticks between freezing damage hits. 20 ticks = 1 second. */
     public static int powderSnowDamageInterval = 40;
     /** Leather boots protect against freezing damage. */
-    public static boolean powderSnowLeatherBoots = true;
     /** Leather boots carry their wearer on top of powder snow. */
     public static boolean powderSnowBootsWalk = true;
     /** Frost on the edges of the screen while the player freezes. Client only. */
@@ -335,11 +334,6 @@ public final class Config {
             20,
             200,
             "Ticks between freezing damage hits. 20 ticks = 1 second.");
-        powderSnowLeatherBoots = configuration.getBoolean(
-            "powderSnowLeatherBoots",
-            POWDER,
-            powderSnowLeatherBoots,
-            "Leather boots protect against freezing damage.");
         powderSnowBootsWalk = configuration.getBoolean(
             "powderSnowBootsWalk",
             POWDER,
@@ -498,8 +492,6 @@ public final class Config {
             .set(powderSnowFreezing);
         configuration.get(POWDER, "powderSnowDamageInterval", 40, "Ticks between freezing hits.")
             .set(powderSnowDamageInterval);
-        configuration.get(POWDER, "powderSnowLeatherBoots", true, "Leather boots protect from freezing.")
-            .set(powderSnowLeatherBoots);
         configuration.get(POWDER, "powderSnowBootsWalk", true, "Leather boots walk on powder snow.")
             .set(powderSnowBootsWalk);
         configuration.get(POWDER, "powderSnowFrostOverlay", true, "Frost on the screen while freezing.")
@@ -756,7 +748,6 @@ public final class Config {
         s.powderSnowWorldgen = powderSnowWorldgen;
         s.powderSnowFreezing = powderSnowFreezing;
         s.powderSnowDamageInterval = powderSnowDamageInterval;
-        s.powderSnowLeatherBoots = powderSnowLeatherBoots;
         s.powderSnowBootsWalk = powderSnowBootsWalk;
         s.powderSnowExtinguishFire = powderSnowExtinguishFire;
         return s;
@@ -800,7 +791,6 @@ public final class Config {
         powderSnowWorldgen = s.powderSnowWorldgen;
         powderSnowFreezing = s.powderSnowFreezing;
         powderSnowDamageInterval = s.powderSnowDamageInterval;
-        powderSnowLeatherBoots = s.powderSnowLeatherBoots;
         powderSnowBootsWalk = s.powderSnowBootsWalk;
         powderSnowExtinguishFire = s.powderSnowExtinguishFire;
     }
@@ -845,7 +835,6 @@ public final class Config {
         public boolean powderSnowWorldgen;
         public boolean powderSnowFreezing;
         public int powderSnowDamageInterval;
-        public boolean powderSnowLeatherBoots;
         public boolean powderSnowBootsWalk;
         public boolean powderSnowExtinguishFire;
 
