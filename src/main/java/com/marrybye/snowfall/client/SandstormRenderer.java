@@ -52,6 +52,12 @@ public class SandstormRenderer {
     private static final float FOG_DISTANCE = 40.0F;
     private static final float SKY_FOG_DISTANCE = 12.0F;
 
+    /** Shells of dust around the camera, near to far, that stand in for the fog under a shader pack. */
+    private static final double[] SHELLS = { 6.0D, 9.0D, 12.0D, 15.0D, 19.0D, 23.0D, 28.0D, 34.0D, 41.0D, 50.0D };
+    private static final float SHELL_ALPHA = 0.13F;
+    private static final int SHELL_SIDES = 24;
+    private static final int SHELL_RINGS = 12;
+
     /** x, y, z in the box, speed, size and texture offset of every grain, all from 0 to 1. */
     private static final float[] SEEDS = new float[(GRAINS + PUFFS) * 6];
 
@@ -184,6 +190,11 @@ public class SandstormRenderer {
         // The lightmap turns blue in bad weather, so the sand is shaded like the fog instead.
         float light = daylight(world, event.partialTicks);
 
+        if (SnowShaderCompat.isShaderPackInUse()) {
+            minecraft.getTextureManager()
+                .bindTexture(TextureMap.locationBlocksTexture);
+            drawShells((previousHaze + (haze - previousHaze) * event.partialTicks) * rain, light);
+        }
         minecraft.getTextureManager()
             .bindTexture(PARTICLES);
         drawPuffs(PUFFS >> particles, time, rain, light);
@@ -207,11 +218,48 @@ public class SandstormRenderer {
         return false;
     }
 
+    /** The depth test cuts every shell at the terrain, so distant things lie behind more of them, as in fog. */
+    private static void drawShells(float strength, float light) {
+        if (strength <= 0.0F) {
+            return;
+        }
+        IIcon icon = Blocks.sand.getIcon(1, 0);
+        double u = icon.getInterpolatedU(8.5D);
+        double v = icon.getInterpolatedV(8.5D);
+        Tessellator tessellator = Tessellator.instance;
+        tessellator.startDrawingQuads();
+        tessellator.setBrightness(15 << 20);
+        tessellator.setNormal(0.0F, 1.0F, 0.0F);
+        tessellator.setColorRGBA_F(light, 0.88F * light, 0.80F * light, SHELL_ALPHA * strength);
+        for (int shell = SHELLS.length - 1; shell >= 0; shell--) {
+            for (int ring = 0; ring < SHELL_RINGS; ring++) {
+                double low = Math.PI * ring / SHELL_RINGS - Math.PI * 0.5D;
+                double high = Math.PI * (ring + 1) / SHELL_RINGS - Math.PI * 0.5D;
+                for (int side = 0; side < SHELL_SIDES; side++) {
+                    double left = 2.0D * Math.PI * side / SHELL_SIDES;
+                    double right = 2.0D * Math.PI * (side + 1) / SHELL_SIDES;
+                    addShellVertex(tessellator, SHELLS[shell], low, left, u, v);
+                    addShellVertex(tessellator, SHELLS[shell], high, left, u, v);
+                    addShellVertex(tessellator, SHELLS[shell], high, right, u, v);
+                    addShellVertex(tessellator, SHELLS[shell], low, right, u, v);
+                }
+            }
+        }
+        tessellator.draw();
+    }
+
+    private static void addShellVertex(Tessellator tessellator, double radius, double pitch, double yaw, double u,
+        double v) {
+        double flat = radius * Math.cos(pitch);
+        tessellator.addVertexWithUV(flat * Math.cos(yaw), radius * Math.sin(pitch), flat * Math.sin(yaw), u, v);
+    }
+
     private void drawGrains(int count, double time, float rain, float light) {
         IIcon icon = Blocks.sand.getIcon(1, 0);
         Tessellator tessellator = Tessellator.instance;
         tessellator.startDrawingQuads();
         tessellator.setBrightness(15 << 20);
+        tessellator.setNormal(0.0F, 1.0F, 0.0F);
         for (int i = 0; i < count; i++) {
             int seed = i * 6;
             double speed = 0.8D + 0.5D * SEEDS[seed + 3];
@@ -245,7 +293,7 @@ public class SandstormRenderer {
             double u2 = icon.getInterpolatedU(texel + 2.0D);
             double v = icon.getInterpolatedV(texelV);
             double v2 = icon.getInterpolatedV(texelV + 1.0D);
-            tessellator.setColorRGBA_F(light, 0.95F * light, 0.80F * light, alpha);
+            tessellator.setColorRGBA_F(light, 0.90F * light, 0.82F * light, alpha);
             tessellator.addVertexWithUV(x - dx - sideX, y - dy - sideY, z - dz - sideZ, u, v);
             tessellator.addVertexWithUV(x - dx + sideX, y - dy + sideY, z - dz + sideZ, u, v2);
             tessellator.addVertexWithUV(x + dx + sideX, y + dy + sideY, z + dz + sideZ, u2, v2);
@@ -269,6 +317,7 @@ public class SandstormRenderer {
         Tessellator tessellator = Tessellator.instance;
         tessellator.startDrawingQuads();
         tessellator.setBrightness(15 << 20);
+        tessellator.setNormal(0.0F, 1.0F, 0.0F);
         for (int i = 0; i < count; i++) {
             int seed = (GRAINS + i) * 6;
             double speed = 0.5D + 0.3D * SEEDS[seed + 3];

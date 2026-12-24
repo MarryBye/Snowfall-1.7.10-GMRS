@@ -141,6 +141,7 @@ distance. No rain falls there, also in modded deserts that allow it otherwise. A
 SANDY and HOT or DRY and a temperature of at least 1.0, so sandy steppes and beaches keep their rain. Under a roof no
 sand flies. The storm only changes what you see, and absolute winter turns it into snowfall. The `desertSandstorm`
 option turns it off, and the particle setting of the game thins it out.
+Shader packs ignore the fog of the game, so with one active in Angelica the storm draws its own veil of dust.
 
 ## GUI snow
 

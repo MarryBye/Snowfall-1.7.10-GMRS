@@ -21,7 +21,35 @@ public final class SnowShaderCompat {
 
     private static final Hook HOOK = Hook.create();
 
+    private static final MethodHandle SHADER_PACK_IN_USE = findShaderPackCheck();
+
     private SnowShaderCompat() {}
+
+    /** True while Angelica renders with a shader pack. Such packs ignore the fog of the game. */
+    public static boolean isShaderPackInUse() {
+        if (SHADER_PACK_IN_USE == null) {
+            return false;
+        }
+        try {
+            return (boolean) SHADER_PACK_IN_USE.invokeExact();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static MethodHandle findShaderPackCheck() {
+        try {
+            Class<?> api = Class
+                .forName("net.irisshaders.iris.api.v0.IrisApi", false, SnowShaderCompat.class.getClassLoader());
+            Object instance = api.getMethod("getInstance")
+                .invoke(null);
+            return MethodHandles.lookup()
+                .unreflect(api.getMethod("isShaderPackInUse"))
+                .bindTo(instance);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
 
     /** Returns the previous override which must be passed to {@link #end(short)}. */
     public static short begin() {
