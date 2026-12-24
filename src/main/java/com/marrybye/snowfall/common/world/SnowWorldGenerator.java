@@ -6,8 +6,10 @@ import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
+import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.gen.NoiseGeneratorPerlin;
+import net.minecraftforge.common.BiomeDictionary;
 
 import com.marrybye.snowfall.Config;
 import com.marrybye.snowfall.Snowfall;
@@ -18,7 +20,8 @@ import cpw.mods.fml.common.IWorldGenerator;
 /**
  * Applies absolute winter while a chunk is generated: freezes surface water, quenches surface lava, adds the top snow
  * layer and the snow under tree canopies. In snowy biomes normal worlds get the under-tree snow, snow on the plants in
- * the open and the powder snow patches. The powder snow thresholds mirror the 26.4 powder_snow_surface and
+ * the open. Snowy mountain slopes get the powder snow patches. The powder snow thresholds mirror the 26.4
+ * powder_snow_surface and
  * powder_snow_under_surface rules.
  */
 public class SnowWorldGenerator implements IWorldGenerator {
@@ -27,6 +30,8 @@ public class SnowWorldGenerator implements IWorldGenerator {
     private static final double POWDER_SURFACE_MAX = 0.60D;
     private static final double POWDER_UNDER_SURFACE_MIN = 0.45D;
     private static final double POWDER_UNDER_SURFACE_MAX = 0.58D;
+    /** Height above the sea from which any open snowy land counts as a mountain slope. */
+    private static final int SLOPE_HEIGHT = 32;
 
     private long noiseSeed;
     private NoiseGeneratorPerlin powderNoise;
@@ -155,7 +160,7 @@ public class SnowWorldGenerator implements IWorldGenerator {
         }
 
         int surface = world.getTopSolidOrLiquidBlock(x, z) - 1;
-        if (surface < 1 || surface >= 255) {
+        if (surface < 2 || surface >= 255) {
             return;
         }
 
@@ -168,17 +173,32 @@ public class SnowWorldGenerator implements IWorldGenerator {
             return;
         }
 
+        if (!world.getBlock(x, surface - 1, z)
+            .isOpaqueCube() || !isMountainSlope(world, x, surface, z) || SnowSupport.hasCanopy(world, x, z)) {
+            return;
+        }
+
         world.setBlock(x, surface, z, ModBlocks.powderSnow, 0, 2);
         if (above == Blocks.snow_layer) {
             world.setBlock(x, surface + 1, z, Blocks.air, 0, 2);
         }
 
         if (value >= POWDER_UNDER_SURFACE_MIN && value <= POWDER_UNDER_SURFACE_MAX) {
-            Block under = world.getBlock(x, surface - 1, z);
-            if (isGround(under)) {
+            if (isGround(world.getBlock(x, surface - 1, z)) && world.getBlock(x, surface - 2, z)
+                .isOpaqueCube()) {
                 world.setBlock(x, surface - 1, z, ModBlocks.powderSnow, 0, 2);
             }
         }
+    }
+
+    /** Modern Minecraft keeps powder snow to mountain slopes, so plains and forests stay walkable. */
+    private static boolean isMountainSlope(World world, int x, int surface, int z) {
+        BiomeGenBase biome = world.getBiomeGenForCoords(x, z);
+        if (BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.FOREST)) {
+            return false;
+        }
+        return BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.MOUNTAIN)
+            || surface >= world.provider.getAverageGroundLevel() + SLOPE_HEIGHT;
     }
 
     private boolean isGround(Block block) {
