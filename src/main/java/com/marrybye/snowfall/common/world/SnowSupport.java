@@ -167,6 +167,11 @@ public final class SnowSupport {
         return forced ? -1.0F : original;
     }
 
+    /** Temperature for the drawn weather: columns where snow settles get snowfall even in a biome too warm for it. */
+    public static float weatherTemperature(World world, int x, int z, float original) {
+        return original >= 0.15F && world != null && isSnowyBiome(world, x, z) ? 0.0F : original;
+    }
+
     private static boolean matchesBiomeList(BiomeGenBase biome, String[] entries) {
         if (entries == null || entries.length == 0) {
             return false;

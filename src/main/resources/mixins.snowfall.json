@@ -15,6 +15,7 @@
                ],
     "client":  [
                    "client.MixinAngelicaBlender",
+                   "client.MixinAngelicaWeather",
                    "client.MixinBiomeGenBase",
                    "client.MixinBlockDoublePlant",
                    "client.MixinBlockFoliageOverrides",
