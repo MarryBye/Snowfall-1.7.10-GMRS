@@ -66,6 +66,8 @@ public class SnowConfigSyncMessage implements IMessage {
         s.powderSnowDamageInterval = buf.readInt();
         s.powderSnowBootsWalk = buf.readBoolean();
         s.powderSnowExtinguishFire = buf.readBoolean();
+        // Servers with an older version do not send this value.
+        s.desertSandstorm = buf.isReadable() && buf.readBoolean();
         this.snapshot = s;
     }
 
@@ -111,6 +113,7 @@ public class SnowConfigSyncMessage implements IMessage {
         buf.writeInt(s.powderSnowDamageInterval);
         buf.writeBoolean(s.powderSnowBootsWalk);
         buf.writeBoolean(s.powderSnowExtinguishFire);
+        buf.writeBoolean(s.desertSandstorm);
     }
 
     private static void writeIntArray(ByteBuf buf, int[] values) {

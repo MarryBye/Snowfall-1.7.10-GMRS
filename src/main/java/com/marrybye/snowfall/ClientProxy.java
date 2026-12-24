@@ -5,6 +5,7 @@ import net.minecraftforge.common.MinecraftForge;
 import com.marrybye.mbui.api.MbUiRegistry;
 import com.marrybye.snowfall.client.FrostOverlayHandler;
 import com.marrybye.snowfall.client.FrostedLeafIcons;
+import com.marrybye.snowfall.client.SandstormRenderer;
 import com.marrybye.snowfall.client.SnowClientData;
 import com.marrybye.snowfall.client.SnowClientSyncHandler;
 import com.marrybye.snowfall.client.SnowConfigProvider;
@@ -68,5 +69,10 @@ public class ClientProxy extends CommonProxy {
         FMLCommonHandler.instance()
             .bus()
             .register(frostOverlay);
+        SandstormRenderer sandstorm = new SandstormRenderer();
+        MinecraftForge.EVENT_BUS.register(sandstorm);
+        FMLCommonHandler.instance()
+            .bus()
+            .register(sandstorm);
     }
 }

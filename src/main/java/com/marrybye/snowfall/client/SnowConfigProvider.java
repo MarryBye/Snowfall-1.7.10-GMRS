@@ -98,6 +98,13 @@ public class SnowConfigProvider implements MbConfigScreenProvider {
             true);
         builder.bool(
             general,
+            "config.snowfall.desertSandstorm",
+            "config.snowfall.desertSandstorm.tooltip",
+            () -> Config.desertSandstorm,
+            value -> Config.desertSandstorm = value,
+            true);
+        builder.bool(
+            general,
             "config.snowfall.visualSnowCover",
             "config.snowfall.visualSnowCover.tooltip",
             () -> Config.visualSnowCover,

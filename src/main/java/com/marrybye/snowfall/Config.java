@@ -46,6 +46,8 @@ public final class Config {
     public static boolean snowyLeaves = true;
     /** Tint flowers and tall grass white in snowy biomes, under snow and on open columns in snowy weather. */
     public static boolean snowyPlants = true;
+    /** Deserts get a sandstorm instead of rain. */
+    public static boolean desertSandstorm = true;
     /** Dimensions that receive absolute winter. Defaults to the Overworld. */
     public static int[] absoluteWinterDimensions = new int[] { 0 };
     /** Dimensions where Snowfall disables its snow rules entirely. Defaults to the Nether and End. */
@@ -174,6 +176,11 @@ public final class Config {
             GENERAL,
             snowyPlants,
             "Tint flowers and tall grass white in snowy biomes, under snow and on open columns in snowy weather.");
+        desertSandstorm = configuration.getBoolean(
+            "desertSandstorm",
+            GENERAL,
+            desertSandstorm,
+            "Sandstorms blow in deserts during bad weather. No rain falls there.");
         absoluteWinterDimensions = parseIntList(
             configuration.getStringList(
                 "absoluteWinterDimensions",
@@ -423,6 +430,8 @@ public final class Config {
             .set(snowyLeaves);
         configuration.get(GENERAL, "snowyPlants", true, "White flowers and tall grass in snow.")
             .set(snowyPlants);
+        configuration.get(GENERAL, "desertSandstorm", true, "Sandstorms instead of rain in deserts.")
+            .set(desertSandstorm);
         configuration
             .get(GENERAL, "absoluteWinterDimensions", new String[] { "0" }, "Dimensions that receive absolute winter.")
             .set(toStringArray(absoluteWinterDimensions));
@@ -716,6 +725,7 @@ public final class Config {
         s.forceWinterWeather = forceWinterWeather;
         s.snowyLeaves = snowyLeaves;
         s.snowyPlants = snowyPlants;
+        s.desertSandstorm = desertSandstorm;
         s.absoluteWinterDimensions = absoluteWinterDimensions == null ? new int[0] : absoluteWinterDimensions.clone();
         s.excludedDimensions = excludedDimensions == null ? new int[0] : excludedDimensions.clone();
         s.extraSnowyBiomes = extraSnowyBiomes == null ? new String[0] : extraSnowyBiomes.clone();
@@ -759,6 +769,7 @@ public final class Config {
         forceWinterWeather = s.forceWinterWeather;
         snowyLeaves = s.snowyLeaves;
         snowyPlants = s.snowyPlants;
+        desertSandstorm = s.desertSandstorm;
         absoluteWinterDimensions = s.absoluteWinterDimensions == null ? new int[0] : s.absoluteWinterDimensions.clone();
         excludedDimensions = s.excludedDimensions == null ? new int[0] : s.excludedDimensions.clone();
         extraSnowyBiomes = s.extraSnowyBiomes == null ? new String[0] : s.extraSnowyBiomes.clone();
@@ -803,6 +814,7 @@ public final class Config {
         public boolean forceWinterWeather;
         public boolean snowyLeaves;
         public boolean snowyPlants;
+        public boolean desertSandstorm;
         public int[] absoluteWinterDimensions;
         public int[] excludedDimensions;
         public String[] extraSnowyBiomes;

@@ -131,6 +131,17 @@ freezing according to the same rules. The retrofit option is off by default; whe
 the chunk coverage flag are covered once after their neighbours are loaded. Freezing depth and surface lava quenching
 have separate options.
 
+## Weather
+
+Snowfall is drawn in every biome where snow settles, including modded ones that are too warm for the vanilla renderer,
+such as the Dead Forest of Biomes O' Plenty. This also works with the weather renderer of Angelica.
+
+Bad weather in deserts is a sandstorm: grains of sand and dust fly with the wind, and sand coloured fog hides the
+distance. No rain falls there, also in modded deserts that allow it otherwise. A desert is a biome with the Forge type
+SANDY and HOT or DRY and a temperature of at least 1.0, so sandy steppes and beaches keep their rain. Under a roof no
+sand flies. The storm only changes what you see, and absolute winter turns it into snowfall. The `desertSandstorm`
+option turns it off, and the particle setting of the game thins it out.
+
 ## GUI snow
 
 GUI snow has three screen parts: falling flakes, a bottom snow bank and element caps. The bank grows from the flakes
