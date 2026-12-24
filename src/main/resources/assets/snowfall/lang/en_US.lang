@@ -106,7 +106,7 @@ config.snowfall.guiSnowAllScreens.tooltip=Uses the snow overlay on every screen,
 config.snowfall.guiSnowIntensity=Snow Intensity
 config.snowfall.guiSnowIntensity.tooltip=Number of falling snow flakes and growth speed of the snow bank. 0 stops both.
 config.snowfall.guiSnowMaxHeightPercent=Snow Height Limit
-config.snowfall.guiSnowMaxHeightPercent.tooltip=How high the snow bank may grow, in percent of the screen height. It grows slowly in random hills and can eventually fill a large part of the screen.
+config.snowfall.guiSnowMaxHeightPercent.tooltip=How high the snow bank may grow, in percent of the screen height. It grows slowly, steep hills crumble, and in time it can fill a large part of the screen.
 config.snowfall.guiSnowScreenBlacklist=Screen Blacklist
 config.snowfall.guiSnowScreenBlacklist.tooltip=Comma-separated screen class name substrings that receive no GUI snow at all.
 

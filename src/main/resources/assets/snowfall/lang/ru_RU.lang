@@ -106,7 +106,7 @@ config.snowfall.guiSnowAllScreens.tooltip=Показывает снег на в�
 config.snowfall.guiSnowIntensity=Интенсивность снега
 config.snowfall.guiSnowIntensity.tooltip=Количество падающих снежинок и скорость роста сугроба. 0 останавливает и то, и другое.
 config.snowfall.guiSnowMaxHeightPercent=Предел высоты снега
-config.snowfall.guiSnowMaxHeightPercent.tooltip=Насколько высоко может вырасти сугроб, в процентах от высоты экрана. Он растёт медленно, случайными холмиками, и со временем может заполнить большую часть экрана.
+config.snowfall.guiSnowMaxHeightPercent.tooltip=Насколько высоко может вырасти сугроб, в процентах от высоты экрана. Он растёт медленно, крутые холмики осыпаются, и со временем снег может заполнить большую часть экрана.
 config.snowfall.guiSnowScreenBlacklist=Чёрный список экранов
 config.snowfall.guiSnowScreenBlacklist.tooltip=Подстроки имён классов экранов через запятую, на которых снег в интерфейсе полностью отключён.
 

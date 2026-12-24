@@ -133,15 +133,15 @@ have separate options.
 
 ## GUI snow
 
-GUI snow has three screen parts: falling flakes, a bottom snow bank and element caps. The bank grows through random
-hills, scales with snow intensity, stops when intensity is zero, and restarts when a screen is reopened. Element caps
-are drawn over container panels, buttons, framed text fields, visible container slots, supported MBUI components,
-NEI widgets, the hotbar, the experience bar, Backhand's slot and Xaero's Minimap. A separate HUD toggle controls the
-hotbar, experience bar and HUD overlays. Screens in the configurable blacklist receive no GUI snow. Tooltips in the
-container foreground layer, hover tooltips and held item stacks occlude caps correctly. Hidden slots and slots outside
-the container are skipped. The OpenGL state guard uses glPushAttrib and glPopAttrib with OpenGlHelper.glBlendFunc so
-blend functions and other overlay state are restored without readbacks. The bank merges equal neighbouring columns
-into horizontal runs.
+GUI snow has three screen parts: falling flakes, a bottom snow bank and element caps. The bank grows from the flakes
+that land on it: gusts pile up hills, and a slope that gets too steep crumbles into small cubes that tumble down to both
+sides. The bank scales with snow intensity, stops when intensity is zero, and restarts when a screen is reopened.
+Element caps are drawn over container panels, buttons, framed text fields, visible container slots, supported MBUI
+components, NEI widgets, the hotbar, the experience bar, Backhand's slot and Xaero's Minimap. A separate HUD toggle
+controls the hotbar, experience bar and HUD overlays. Screens in the configurable blacklist receive no GUI snow.
+Tooltips in the container foreground layer, hover tooltips and held item stacks occlude caps correctly. Hidden slots and
+slots outside the container are skipped. The OpenGL state guard uses glPushAttrib and glPopAttrib with
+OpenGlHelper.glBlendFunc so blend functions and other overlay state are restored without readbacks.
 
 ## Powder snow
 
